@@ -63,6 +63,7 @@ RSLIP COM1|COM2|COM3|COM4 baud /HANGUP
 RSLIP COM1 2400 5551234
 RSLIP COM2 9600 5551234 user password
 RSLIP COM3 28800 18005551234
+RSLIP COM1 1200 5551234
 RSLIP COM2 56000 5551234
 RSLIP COM2 56000 /H
 RSLIP COM4 115200 /HANGUP
@@ -140,26 +141,94 @@ If the modem does not disconnect or the system remains in an unusable state, a *
 
 RetroSLIP can be used together with the **SLIPPER** SLIP driver and **mTCP**.
 
-Example:
+> **Note:** The configuration below is an example for **86Box's SLIRP networking with its Standard Hayes-compatible Modem on a serial COM port**. It is not intended to imply that the exact 86Box serial-modem settings apply to every real modem or serial setup.
+
+### Example configuration
+
+RetroSLIP:
 
 ```text
 RSLIP COM2 56000 5551234
 ```
 
-A typical SLIPPER configuration may look like:
+SLIPPER:
 
 ```text
 SLIPPER COM2 VEC=60 BAUD=56000 ETHER
 ```
 
-The `ETHER` option is used because mTCP expects an Ethernet-style network interface.
-
-Example mTCP configuration:
+mTCP environment:
 
 ```text
 SET MTCPCFG=D:\PROGRAMS\MTCP\MTCP.CFG
 SET MTCPSLIP=true
 ```
+
+**Example `MTCP.CFG` used with this configuration:**
+
+```text
+PACKETINT 0x60
+IPADDR 10.0.2.15
+NETMASK 255.255.255.0
+GATEWAY 10.0.2.2
+NAMESERVER 8.8.8.8
+```
+
+The `ETHER` option is used because mTCP expects an Ethernet-style network interface.
+
+### 1200 bps IBM AT / PC DOS 3.00 example
+
+The following configuration was successfully tested in **86Box** using an emulated **IBM AT Model 5170 (Intel 80286)** running **IBM PC DOS 3.00**, with **512 KB RAM** and **COM1 at 1200 bps**.
+
+The 86Box network configuration used:
+
+```text
+Network mode: SLIRP
+Adapter: Standard Hayes-compatible Modem
+Serial port: COM1
+Baud rate: 1200
+```
+
+This is specifically an **86Box serial-modem configuration**.
+
+RetroSLIP:
+
+```text
+RSLIP COM1 1200 <phone-number>
+```
+
+SLIPPER:
+
+```text
+SLIPPER COM1 VEC=60 BAUD=1200 ETHER
+```
+
+**`MTCP.CFG` used in this 1200 bps test:**
+
+```text
+PACKETINT 0x60
+IPADDR 10.0.2.15
+NETMASK 255.255.255.0
+GATEWAY 10.0.2.2
+NAMESERVER 8.8.8.8
+```
+
+mTCP environment:
+
+```text
+SET MTCPCFG=D:\PROGRAMS\MTCP\MTCP.CFG
+SET MTCPSLIP=true
+```
+
+The 1200-bps test successfully established the SLIP connection and allowed mTCP networking applications to run, including **mTCP PING** and **mTCP TELNET**.
+
+At **1200 bps**, communication is very slow. Lower baud rates provide less serial throughput, so network operations take longer and applications with relatively short network timeouts may time out before a response arrives.
+
+### Software references
+
+- **mTCP:** [https://www.brutman.com/mTCP/](https://www.brutman.com/mTCP/)
+- **SLIPPER:** [Download the SLIPPER ZIP](https://dos.retropc.se/network/tcpip/general/slippr15.zip)
+- **DOS TCP/IP networking archive:** [https://dos.retropc.se/network/tcpip/general/00_index.htm](https://dos.retropc.se/network/tcpip/general/00_index.htm)
 
 RetroSLIP itself does not provide the TCP/IP stack. Networking is handled by software such as SLIPPER and mTCP.
 
@@ -207,6 +276,8 @@ TCC RSLIP.C
 
 ## Tested Configuration
 
+### Primary 486 test
+
 The primary test environment is:
 
 ```text
@@ -215,6 +286,8 @@ MS-DOS 6.22
 Intel 486 Socket 3
 ASUS PVI-486SP3
 16 MB RAM
+COM2
+28800 bps and 56000 bps input
 Hayes-compatible modem
 16550-compatible UART
 FIFO enabled
@@ -230,10 +303,58 @@ Testing has included:
 - mTCP networking
 - Successful ping
 
+### IBM AT Model 5170 / PC DOS 3.00 test
+
+Additional testing was successfully performed in **86Box** using an emulated **IBM AT Model 5170 (Intel 80286)** running **IBM PC DOS 3.00**. The machine was configured with **512 KB RAM**, using **COM1 at 1200 bps**.
+
+```text
+86Box
+IBM AT Model 5170
+Intel 80286
+IBM PC DOS 3.00
+512 KB RAM
+COM1
+1200 bps
+Hayes-compatible modem
+16450 UART
+SLIPPER
+mTCP
+```
+
+RetroSLIP successfully established the SLIP link at **1200 bps**. The test also successfully used **SLIPPER**, **mTCP PING**, and **mTCP TELNET** over the SLIP connection.
+
+#### 86Box IBM AT / PC DOS 3.00 screenshots
+
+The following screenshots document the **86Box IBM AT Model 5170** test configuration.
+
+**IBM AT Model 5170 / PC DOS 3.00 / 512 KB RAM**
+
+![86Box IBM AT Model 5170 machine settings](docs/screenshots/ibm-at-5170-machine-settings.png)
+
+**86Box SLIRP network adapter using a COM1 Hayes-compatible modem**
+
+![86Box SLIRP network settings](docs/screenshots/ibm-at-5170-slip-network-settings.png)
+
+**COM1 configured for 1200 bps**
+
+![86Box Hayes-compatible modem configuration at 1200 bps](docs/screenshots/ibm-at-5170-modem-1200bps-settings.png)
+
+The DOS-side test screenshots are also included:
+
+![RetroSLIP running on IBM AT Model 5170 with IBM PC DOS 3.00 at 1200 bps](docs/screenshots/ibm-at-pc-dos-3-1200-retroslip.png)
+
+![mTCP networking over the 1200 bps SLIP connection](docs/screenshots/ibm-at-pc-dos-3-1200-mtcp-telnet.png)
+
+**mTCP TELNET connected to `bbs.protoweb.org`**
+
+![mTCP TELNET connected to bbs.protoweb.org](docs/screenshots/ibm-at-pc-dos-3-1200-mtcp-bbs.png)
+
+
 ## Baud-Rate Testing
 
 The following baud rates have been tested successfully:
 
+- **1,200 bps** — tested on an emulated IBM AT Model 5170 / Intel 80286 running IBM PC DOS 3.00 in 86Box
 - **28,800 bps**
 - **56,000 bps input**, internally using **57,600 bps**
 
@@ -263,10 +384,11 @@ Additional testing on different hardware, UARTs, modems, and baud rates is welco
 - Testing has primarily been performed in **86Box**.
 - Real IBM PC hardware has not been tested.
 - 8250 UART support is present but has not been tested on real hardware.
-- Testing has been performed with a 16550-compatible UART with FIFO enabled.
+- Testing includes a 16550-compatible UART with FIFO enabled in the primary 486 test and an 16450 UART in the IBM AT Model 5170 test.
 - Only a Hayes-compatible modem setup has been tested.
 - Other DOS versions have not been extensively tested.
-- PC DOS, DR-DOS, and FreeDOS have not been extensively tested.
+- **IBM PC DOS 3.00 has been tested; other PC DOS versions have not been extensively tested.**
+- **DR-DOS and FreeDOS have not been extensively tested.**
 - Other DOS emulators have not been tested.
 - Other SLIP drivers have not been tested.
 - Other DOS TCP/IP applications have not been extensively tested.
@@ -307,6 +429,8 @@ The demonstration covers:
 **YouTube Demo:**
 
 https://www.youtube.com/watch?v=zzhTUORcnJM
+
+The existing 486 Socket 3 demonstration remains part of the project documentation.
 
 ## Why RetroSLIP?
 
