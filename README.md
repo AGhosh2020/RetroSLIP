@@ -148,7 +148,13 @@ RetroSLIP can be used together with the **SLIPPER** SLIP driver and **mTCP**.
 RetroSLIP:
 
 ```text
-RSLIP COM2 56000 5551234
+RSLIP COM2 56000 0000 
+```
+
+or
+
+```text
+RSLIP COM2 56000 0.0.0.0
 ```
 
 SLIPPER:
@@ -319,9 +325,10 @@ Hayes-compatible modem
 16450 UART
 SLIPPER
 mTCP
+TELNET
 ```
 
-RetroSLIP successfully established the SLIP link at **1200 bps**. The test also successfully used **SLIPPER**, **mTCP PING**, and **mTCP TELNET** over the SLIP connection.
+RetroSLIP successfully established the SLIP link at **1200 bps**. The test also successfully used **SLIPPER**, and **mTCP TELNET** over the SLIP connection.
 
 #### 86Box IBM AT / PC DOS 3.00 screenshots
 
@@ -382,7 +389,7 @@ Additional testing on different hardware, UARTs, modems, and baud rates is welco
 
 - Testing has primarily been performed on **MS-DOS 6.22**.
 - Testing has primarily been performed in **86Box**.
-- Real IBM PC hardware has not been tested.
+- Real IBM PC or IBM-compatible hardware has not been tested.
 - 8250 UART support is present but has not been tested on real hardware.
 - Testing includes a 16550-compatible UART with FIFO enabled in the primary 486 test and an 16450 UART in the IBM AT Model 5170 test.
 - Only a Hayes-compatible modem setup has been tested.
@@ -395,6 +402,7 @@ Additional testing on different hardware, UARTs, modems, and baud rates is welco
 - Real physical Hayes-compatible serial modems have not been tested.
 - Not every supported baud rate has been individually tested.
 - Behavior may vary depending on the UART, modem, emulator, serial configuration, and DOS environment.
+- Username/password dial-up SLIP authentication has not been tested.
 
 ## Compatibility
 
