@@ -606,7 +606,7 @@ The project was originally created because existing SLIP dialing tools did not w
 
 Rather than relying on an existing dialer, RetroSLIP was written specifically for this environment.
 
-The project also serves as a modern recreation of the classic MS-DOS dial-up networking experience.
+The project also serves as a modern recreation of the classic DOS dial-up networking experience.
 
 ## Development
 
