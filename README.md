@@ -567,7 +567,7 @@ RSLIP COM1 1200 5551234 /PULSE
 
 If no dialing method is specified, RetroSLIP uses tone dialing (`ATDT`).
 
-> **Note:** Tone & Pulse dialing has not been tested with a real physical modem or telephone line..
+> **Note:** Tone & Pulse dialing has not been tested with a real physical modem or telephone line.
 
 ## Demo
 
