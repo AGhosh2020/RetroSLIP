@@ -18,7 +18,7 @@ backward compatibility with existing configurations.
 - Added **tone dialing** using `ATDT`.
 - Added **pulse dialing** using `ATDP`.
 - Tone dialing remains the default.
-- Existing RetroSLIP commands remain compatible with v1.0.0 configurations.
+- Existing RetroSLIP commands remain compatible with v1.00 configurations.
 
 ### Current v1.1.0 Screenshot
 
@@ -28,7 +28,7 @@ interface and usage information:
 ![RetroSLIP v1.1.0 current version](docs/screenshots/rslip-current-version.png)
 
 The screenshot documents the current v1.1.0 usage display, including `/H` and
-`/HANGUP`. Existing v1.0.0 commands remain compatible with v1.1.0.
+`/HANGUP`. Existing v1.00 commands remain compatible with v1.1.0.
 
 
 
@@ -456,7 +456,7 @@ RetroSLIP successfully established the SLIP link at **1200 bps**. The test also 
 
 The following screenshots document the **86Box IBM AT Model 5170** test configuration.
 
-> **Version note:** Some existing screenshots may show **RetroSLIP v1.0.0**.
+> **Version note:** Some existing screenshots may show **RetroSLIP v1.00**.
 > The commands shown in those screenshots remain valid in **v1.1.0**.
 > v1.1.0 keeps the existing tone-dialing behavior (`ATDT`) as the default;
 > `/TONE` makes that behavior explicit, while `/PULSE` selects pulse dialing.
@@ -572,7 +572,7 @@ If no dialing method is specified, RetroSLIP uses tone dialing (`ATDT`).
 
 ## Demo
 
-The demonstration video was recorded using **RetroSLIP v1.0.0**.
+The demonstration video was recorded using **RetroSLIP v1.00**.
 
 The same demonstration remains applicable to **RetroSLIP v1.1.0** because
 the existing dialing behavior is unchanged when no dialing method option
@@ -596,7 +596,7 @@ https://www.youtube.com/watch?v=zzhTUORcnJM
 
 The existing 486 Socket 3 demonstration remains part of the project documentation.
 
-> **Note:** The demonstration was recorded with RetroSLIP v1.0.0.
+> **Note:** The demonstration was recorded with RetroSLIP v1.00.
 > It remains valid for RetroSLIP v1.1.0 because tone dialing (`ATDT`) is
 > still the default. The video does not demonstrate the new `/PULSE` option.
 
