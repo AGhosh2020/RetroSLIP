@@ -1,10 +1,36 @@
 # RetroSLIP
 
-**Hayes-compatible SLIP dialer for MS-DOS**
+**Hayes-compatible SLIP dialer for DOS**
 
-RetroSLIP is a lightweight SLIP dialer for MS-DOS designed to work with Hayes-compatible serial modems.
+RetroSLIP is a lightweight SLIP dialer for DOS designed to work with Hayes-compatible serial modems.
 
 It provides modem initialization, dialing, optional login/password handling, SLIP connection setup, and modem hang-up functionality.
+
+## Version
+
+**Current version: v1.1.0**
+
+RetroSLIP v1.1.0 adds selectable modem dialing methods while maintaining
+backward compatibility with existing configurations.
+
+### What's new in v1.1.0
+
+- Added **tone dialing** using `ATDT`.
+- Added **pulse dialing** using `ATDP`.
+- Tone dialing remains the default.
+- Existing RetroSLIP commands remain compatible with v1.0.0 configurations.
+
+### Current v1.1.0 Screenshot
+
+The following screenshot shows the current **RetroSLIP v1.1.0** command-line
+interface and usage information:
+
+![RetroSLIP v1.1.0 current version](docs/screenshots/rslip-current-version.png)
+
+The screenshot documents the current v1.1.0 usage display, including `/H` and
+`/HANGUP`. Existing v1.0.0 commands remain compatible with v1.1.0.
+
+
 
 ## Features
 
@@ -16,7 +42,8 @@ It provides modem initialization, dialing, optional login/password handling, SLI
 - `56000` bps input is accepted and internally mapped to the standard UART rate of `57600` bps
 - Optional username and password login
 - Modem hang-up using `/H` or `/HANGUP`
-- Designed for MS-DOS
+- All command-line options are case-insensitive
+- Designed for DOS
 - Compatible with the SLIPPER SLIP driver and mTCP networking stack
 
 ## Project Status
@@ -33,41 +60,65 @@ RetroSLIP was compiled with **Borland Turbo C 2.01** and tested primarily in:
 - SLIPPER
 - mTCP
 
+Additional compatibility testing was successfully performed using:
+
+- **IBM AT Model 5170**
+- **Intel 80286**
+- **IBM PC DOS 3.00**
+- **86Box**
+- **512 KB RAM**
+- **COM1 at 1200 bps**
+- **86Box Standard Hayes-compatible Modem**
+- **SLIP mode**
+- SLIPPER
+- mTCP
+
 An 8250 UART is supported by the program but has **not been tested on a real IBM PC**.
 
 ## Usage
 
 ```text
-RSLIP COM1|COM2|COM3|COM4 baud phone [user] [password]
+RSLIP COM1|COM2|COM3|COM4|1|2|3|4 baud phone [user] [password] [OPTION]
 
-RSLIP COM1|COM2|COM3|COM4 baud /H
+RSLIP COM1|COM2|COM3|COM4|1|2|3|4 [baud] /H
 
-RSLIP COM1|COM2|COM3|COM4 baud /HANGUP
+RSLIP COM1|COM2|COM3|COM4|1|2|3|4 [baud] /HANGUP
 ```
 
 ### Arguments
 
 | Argument | Description |
 |---|---|
-| `COMx` | Serial port, COM1 through COM4 |
-| `baud` | UART baud rate |
+| `COMx` / `1\|2\|3\|4` | Serial port, COM1 through COM4 |
+| `baud` | UART baud rate (300–115200; `56000` maps to `57600`); required for normal dialing, optional for `/H` and `/HANGUP` |
 | `phone` | Telephone number to dial |
 | `user` | Optional login username |
 | `password` | Optional login password |
+| `/TONE` | Use tone dialing (`ATDT`); default |
+| `/PULSE` | Use pulse dialing (`ATDP`) |
 | `/H` | Hang up an active modem connection |
 | `/HANGUP` | Hang up an active modem connection |
+| `OPTION` | `/TONE`, `/PULSE`, `/H`, or `/HANGUP`; options are case-insensitive |
 
 ### Examples
 
 ```text
 RSLIP COM1 2400 5551234
+RSLIP 1 2400 5551234
 RSLIP COM2 9600 5551234 user password
+RSLIP 2 9600 5551234 user password
 RSLIP COM3 28800 18005551234
-RSLIP COM1 1200 5551234
-RSLIP COM2 56000 5551234
+RSLIP 3 28800 18005551234
+RSLIP COM1 1200 5551234 /TONE
+RSLIP COM1 1200 5551234 /PULSE
+RSLIP COM2 56000 0000
+RSLIP COM2 /H
+RSLIP 2 /HANGUP
 RSLIP COM2 56000 /H
-RSLIP COM4 115200 /HANGUP
+RSLIP 2 56000 /HANGUP
 ```
+
+All options are **case-insensitive**.
 
 ### Baud-rate note
 
@@ -76,10 +127,28 @@ RSLIP COM4 115200 /HANGUP
 For example:
 
 ```text
-RSLIP COM2 56000 5551234
+RSLIP COM2 56000 0000
 ```
 
 will configure the UART for `57600` bps.
+
+## Hang-up command compatibility
+
+The hang-up commands accept the baud rate optionally:
+
+```text
+RSLIP COM2 /H
+RSLIP COM2 /HANGUP
+```
+
+The older form with a baud rate remains supported for compatibility:
+
+```text
+RSLIP COM2 28800 /H
+RSLIP COM2 28800 /HANGUP
+```
+
+For normal dialing, the baud rate remains required.
 
 ## WARNING
 
@@ -109,27 +178,40 @@ possible causes include:
 
 If **Ctrl+Alt+Del** is pressed while a modem connection is active, the modem may remain connected.
 
-Before reconnecting, run:
+Before reconnecting, run either:
 
 ```text
-RSLIP COMx baud /H
+RSLIP COMx /H
 ```
 
 or:
 
 ```text
-RSLIP COMx baud /HANGUP
+RSLIP COMx /HANGUP
 ```
+
+The baud rate is optional for hang-up commands. If a baud rate is supplied,
+RetroSLIP uses it; otherwise, the current UART baud rate is used.
+
+`/H` and `/HANGUP` are case-insensitive, and the baud rate is optional
+when using either hang-up option.
 
 For example:
 
 ```text
-RSLIP COM2 28800 /H
+RSLIP COM2 /H
 ```
 
 or:
 
 ```text
+RSLIP COM2 /HANGUP
+```
+
+The older form with an explicit baud rate remains supported:
+
+```text
+RSLIP COM2 28800 /H
 RSLIP COM2 28800 /HANGUP
 ```
 
@@ -145,13 +227,36 @@ RetroSLIP can be used together with the **SLIPPER** SLIP driver and **mTCP**.
 
 ### Example configuration
 
+> **86Box-specific dial-up number:** `0000` and `0.0.0.0` are the default
+> dial-up numbers used by the **86Box Standard Hayes-compatible Modem / SLIRP
+> test environment**. They are specific to 86Box testing and are **not**
+> RetroSLIP default telephone numbers. When using a real modem or another
+> environment, replace them with the appropriate telephone number.
+
 RetroSLIP:
 
+Default tone dialing:
+
 ```text
-RSLIP COM2 56000 0000 
+RSLIP COM2 56000 0000
 ```
 
-or
+Explicit tone dialing:
+
+```text
+RSLIP COM2 56000 0000 /TONE
+```
+
+Pulse dialing:
+
+```text
+RSLIP COM2 56000 0000 /PULSE
+```
+
+The existing command without `/TONE` or `/PULSE` remains valid and uses
+tone dialing (`ATDT`) by default.
+
+or:
 
 ```text
 RSLIP COM2 56000 0.0.0.0
@@ -199,9 +304,26 @@ This is specifically an **86Box serial-modem configuration**.
 
 RetroSLIP:
 
+Default tone dialing:
+
 ```text
 RSLIP COM1 1200 <phone-number>
 ```
+
+Explicit tone dialing:
+
+```text
+RSLIP COM1 1200 <phone-number> /TONE
+```
+
+Pulse dialing:
+
+```text
+RSLIP COM1 1200 <phone-number> /PULSE
+```
+
+The original command remains valid in v1.1.0 because tone dialing is still
+the default.
 
 SLIPPER:
 
@@ -228,12 +350,12 @@ SET MTCPSLIP=true
 
 The 1200-bps test successfully established the SLIP connection and allowed mTCP networking applications to run, including **mTCP PING** and **mTCP TELNET**.
 
-At **1200 bps**, communication is very slow. Lower baud rates provide less serial throughput, so network operations take longer and applications with relatively short network timeouts may time out before a response arrives.
+At **1200 bps**, communication is very slow. Lower baud rates provide less serial throughput, so network operations take longer and applications with relatively short network timeouts may time out before a response arrives. This is expected behavior at low serial speeds.
 
 ### Software references
 
 - **mTCP:** [https://www.brutman.com/mTCP/](https://www.brutman.com/mTCP/)
-- **SLIPPER:** [Download the SLIPPER ZIP](https://dos.retropc.se/network/tcpip/general/slippr15.zip)
+- **SLIPPER (SLIPPR15):** [Download the SLIPPER ZIP](https://dos.retropc.se/network/tcpip/general/slippr15.zip)
 - **DOS TCP/IP networking archive:** [https://dos.retropc.se/network/tcpip/general/00_index.htm](https://dos.retropc.se/network/tcpip/general/00_index.htm)
 
 RetroSLIP itself does not provide the TCP/IP stack. Networking is handled by software such as SLIPPER and mTCP.
@@ -328,11 +450,16 @@ mTCP
 TELNET
 ```
 
-RetroSLIP successfully established the SLIP link at **1200 bps**. The test also successfully used **SLIPPER**, and **mTCP TELNET** over the SLIP connection.
+RetroSLIP successfully established the SLIP link at **1200 bps**. The test also successfully used **SLIPPER**, **mTCP PING**, and **mTCP TELNET** over the SLIP connection.
 
 #### 86Box IBM AT / PC DOS 3.00 screenshots
 
 The following screenshots document the **86Box IBM AT Model 5170** test configuration.
+
+> **Version note:** Some existing screenshots may show **RetroSLIP v1.0.0**.
+> The commands shown in those screenshots remain valid in **v1.1.0**.
+> v1.1.0 keeps the existing tone-dialing behavior (`ATDT`) as the default;
+> `/TONE` makes that behavior explicit, while `/PULSE` selects pulse dialing.
 
 **IBM AT Model 5170 / PC DOS 3.00 / 512 KB RAM**
 
@@ -400,9 +527,10 @@ Additional testing on different hardware, UARTs, modems, and baud rates is welco
 - Other SLIP drivers have not been tested.
 - Other DOS TCP/IP applications have not been extensively tested.
 - Real physical Hayes-compatible serial modems have not been tested.
+- Username/password dial-up SLIP authentication has not been tested.
+- Real physical serial modems and dial-up connections have not been tested.
 - Not every supported baud rate has been individually tested.
 - Behavior may vary depending on the UART, modem, emulator, serial configuration, and DOS environment.
-- Username/password dial-up SLIP authentication has not been tested.
 
 ## Compatibility
 
@@ -412,7 +540,9 @@ It was developed primarily for:
 
 ```text
 MS-DOS 6.22
+IBM PC DOS 3.00
 86Box
+Intel 486 / Intel 80286
 Hayes-compatible serial modems
 SLIPPER
 mTCP
@@ -420,7 +550,33 @@ mTCP
 
 Compatibility with other configurations may vary.
 
+## Dialing Methods
+
+RetroSLIP supports the following dialing methods. The dialing options are **case-insensitive**:
+
+- **Tone dialing** — `ATDT` (default)
+- **Pulse dialing** — `ATDP`
+
+Examples:
+
+```text
+RSLIP COM1 1200 5551234
+RSLIP COM1 1200 5551234 /TONE
+RSLIP COM1 1200 5551234 /PULSE
+```
+
+If no dialing method is specified, RetroSLIP uses tone dialing (`ATDT`).
+
+> **Note:** Pulse dialing has not been tested with a real physical modem
+> or telephone line.
+
 ## Demo
+
+The demonstration video was recorded using **RetroSLIP v1.0.0**.
+
+The same demonstration remains applicable to **RetroSLIP v1.1.0** because
+the existing dialing behavior is unchanged when no dialing method option
+is specified. Tone dialing (`ATDT`) remains the default.
 
 A demonstration video shows RetroSLIP running on:
 
@@ -439,6 +595,11 @@ The demonstration covers:
 https://www.youtube.com/watch?v=zzhTUORcnJM
 
 The existing 486 Socket 3 demonstration remains part of the project documentation.
+
+> **Note:** The demonstration was recorded with RetroSLIP v1.0.0.
+> It remains valid for RetroSLIP v1.1.0 because tone dialing (`ATDT`) is
+> still the default. The video does not demonstrate the new `/PULSE` option.
+
 
 ## Why RetroSLIP?
 

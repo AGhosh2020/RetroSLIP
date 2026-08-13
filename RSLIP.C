@@ -6,7 +6,7 @@
 
 #define PROGRAM_NAME "RetroSLIP"
 #define PROGRAM_SHORT_NAME "RSLIP"
-#define VERSION "v1.00"
+#define VERSION "v1.1.0"
 
 #define COM1 0x3F8
 #define COM2 0x2F8
@@ -25,6 +25,7 @@
 
 unsigned base;
 int port = 1;
+int pulse_dial = 0;
 
 unsigned long ticks()
 {
@@ -206,7 +207,7 @@ int get_response(char *buf, int maxlen, unsigned sec)
 int hangup(unsigned long baud) 
 {
    char resp[40];
-   if(!inituart(baud)){
+   if(baud!=0 && !inituart(baud)){
         printf("Unable to initialize UART.\n");
         return 0;
    }
@@ -344,10 +345,23 @@ void pause_screen(void)
 void usage()
 {
     printf("Usage:\n");
-    printf("  %s COM1|COM2|COM3|COM4 baud phone [user] [password]\n",
+    printf("  %s COM1|COM2|COM3|COM4|1|2|3|4 baud phone [user] [password] [OPTION]\n",
               PROGRAM_SHORT_NAME);
-    printf("  %s COM1|COM2|COM3|COM4 baud /H\n", PROGRAM_SHORT_NAME);
-    printf("  %s COM1|COM2|COM3|COM4 baud /HANGUP\n\n", PROGRAM_SHORT_NAME);
+    printf("  %s COM1|COM2|COM3|COM4|1|2|3|4 /H\n", PROGRAM_SHORT_NAME);
+    printf("  %s COM1|COM2|COM3|COM4|1|2|3|4 /HANGUP\n", PROGRAM_SHORT_NAME);
+    printf("  %s COM1|COM2|COM3|COM4|1|2|3|4 baud /H\n", PROGRAM_SHORT_NAME);
+    printf("  %s COM1|COM2|COM3|COM4|1|2|3|4 baud /HANGUP\n\n", PROGRAM_SHORT_NAME);
+    
+    pause_screen();
+    
+    printf("Options:\n");
+    printf("  /TONE       Tone dialing (ATDT, default)\n");
+    printf("  /PULSE      Pulse dialing (ATDP)\n");
+    printf("  /H          Hang up / disconnect the modem\n");
+    printf("  /HANGUP     Hang up / disconnect the modem\n");
+    printf("  All options are case-insensitive.\n\n");
+
+    pause_screen(); 
 
     printf("Arguments:\n");
     printf("  COMx        Serial port (COM1-COM4)\n");
@@ -360,12 +374,20 @@ void usage()
 
     printf("Examples:\n");
     printf("  %s COM1 2400 5551234\n", PROGRAM_SHORT_NAME);
+    printf("  %s 1 2400 5551234\n", PROGRAM_SHORT_NAME);
     printf("  %s COM2 9600 5551234 user password\n", PROGRAM_SHORT_NAME);
-    printf("  %s COM3 28800 18005551234\n", PROGRAM_SHORT_NAME);
-    printf("  %s COM2 56000 5551234\n", PROGRAM_SHORT_NAME);
+    printf("  %s 2 9600 5551234 user password\n", PROGRAM_SHORT_NAME);
+    printf("  %s COM3 28800 18005551234 /TONE\n", PROGRAM_SHORT_NAME);
+    printf("  %s 3 28800 18005551234 /PULSE\n", PROGRAM_SHORT_NAME);
+    printf("  %s COM2 /H\n", PROGRAM_SHORT_NAME);  
+    printf("  %s COM2 /HANGUP\n", PROGRAM_SHORT_NAME); 
+    printf("  %s 2 /H\n", PROGRAM_SHORT_NAME); 
+    printf("  %s 2 /HANGUP\n", PROGRAM_SHORT_NAME);  
     printf("  %s COM2 56000 /H\n", PROGRAM_SHORT_NAME);
-    printf("  %s COM4 115200 /HANGUP\n\n", PROGRAM_SHORT_NAME);
-
+    printf("  %s 2 56000 /HANGUP\n\n", PROGRAM_SHORT_NAME);
+    
+    pause_screen(); 
+    
     printf("WARNING:\n");
     printf(" Do not use a COM port used by a serial mouse\n");
     printf(" or another serial device, such as a serial printer,\n");
@@ -374,9 +396,12 @@ void usage()
 
     printf("Notes:\n");
     printf(" 56000 bps is accepted and internally uses the standard UART rate of 57600 bps.\n");
+    printf(" /TONE and /PULSE select the modem dialing method.\n");
     printf(" /H and /HANGUP hang up an active modem connection.\n");
-    printf(" You must specify the correct COM port and baud rate.\n\n");
-
+    printf(" Baud rate is optional for /H and /HANGUP.\n");
+    printf(" When omitted, the current UART baud rate is used.\n");
+    printf(" For normal dialing, the baud rate is required.\n\n");
+    
     printf(" If CTRL+ALT+DEL is pressed while a modem connection is active\n");
     printf(" the modem may remain connected. Run /H or /HANGUP before.\n");
     printf(" reconnecting. In most cases this will successfully disconnect\n");
@@ -389,26 +414,62 @@ void usage()
 main(int argc, char *argv[])
 {                                                     
     int r;
+    int argi;
+    int positional = 0;
     unsigned long baud;
     char *phone,*user=0,*pass=0;
     
-    printf("%s %s\n", PROGRAM_NAME, VERSION);                              
-    printf("Hayes-Compatible SLIP Dialer for MS-DOS\n\n");
+    printf("\n%s %s\n", PROGRAM_NAME, VERSION);                              
+    printf("Hayes-Compatible SLIP Dialer for DOS\n");
     printf("Copyright (C) 2026 Aniruddha Ghosh\n");
     printf("GitHub: https://github.com/AGhosh2020\n");    
     printf("Licensed under the GNU GPL v3\n");
     printf("Developed with assistance from AI.\n");
     print_build_time();
-    
-    /* Hang up mode or Usage Mode */       
-    if(argc == 4 && (!strcmp(argv[3], "/H") || !strcmp(argv[3], "/HANGUP"))){
-        if (!setport(argv[1])) {
-           usage(); 
-           return 1;
-        }
-        baud = normalize_baud(atol(argv[2]));
-        return hangup(baud);
+
+
+
+    /* Hang-up mode. Baud is optional. */
+    if(argc==3) {
+         if(!strcmp(argv[2], "/H") ||
+            !strcmp(argv[2], "/h") ||
+            !strcmp(argv[2], "/HANGUP") ||
+            !strcmp(argv[2], "/hangup")) {
+                
+                if(!setport(argv[1])){
+                        usage();
+                        return 1;
+                }
+                if(!uart_exist()){
+                        printf("No UART detected at COM%d (0x%X).\n",port,base);
+                        return 1;
+                }
+                /* baud == 0 means keep the UART's existing configuration. */
+                return hangup(0);
+
+            }
     }
+
+    if(argc==4) {
+         if(!strcmp(argv[3], "/H") ||
+            !strcmp(argv[3], "/h") ||
+            !strcmp(argv[3], "/HANGUP") ||
+            !strcmp(argv[3], "/hangup")) {
+                
+                if(!setport(argv[1])){
+                        usage();
+                        return 1;
+                }
+                if(!uart_exist()){
+                        printf("No UART detected at COM%d (0x%X).\n",port,base);
+                        return 1;
+                }
+                baud = normalize_baud(atol(argv[2]));
+                return hangup(0);
+
+            }
+    }
+
 
     /* Normal connect */
     if(argc<4 || argc>6 || !setport(argv[1])) {
@@ -418,20 +479,49 @@ main(int argc, char *argv[])
 
     baud = normalize_baud(atol(argv[2]));
 
-    phone=argv[3];
-    
-    if (argc>4) { 
-        user=argv[4];
+    /* Parse optional dialing mode and postitional arguments.
+       /TONE is the default and uses ATDT. /PULSE use ATDP. */
+
+    for(argi=3;argi<argc;argi++) {
+        if(!strcmp(argv[argi], "/PULSE") || !strcmp(argv[argi], "/pulse")) {
+           pulse_dial=1;
+        
+        }
+        else if(!strcmp(argv[argi], "/TONE") || !strcmp(argv[argi], "/tone")) {
+           pulse_dial=0;
+        }
+        else {
+                if(positional == 0) {
+                        phone = argv[argi];
+                }
+                else if (positional == 1) {
+                        user = argv[argi];
+                }
+                else if (positional == 2) {
+                        pass = argv[argi];
+                }
+                else {
+                        usage();
+                        return 1;
+                }
+                positional++;        
+
+        }
+
     }
-    if (argc>5) { 
-        pass=argv[5];
+    if(!phone ||  !*phone) {
+        usage();
+        return 1;
     }
     if (user && !*user) { 
         user=0;      /* allows \"\" as username placeholder */
     }
     
-    printf("\nCOM%d: (0x%X) %lu bps, 8N1\n\n",port,base,baud);
-    
+    printf("COM%d: (0x%X) %lu bps, 8N1\n",port,base,baud);
+    printf("Dial mode : %s (%s)\n\n",     
+            pulse_dial ? "PULSE" : "TONE",
+            pulse_dial ? "ATDP"  : "ATDT");
+
     /* Verify UART exist */
     if(!uart_exist()){
         printf("No UART detected at COM%d (0x%X).\n",port,base);
@@ -471,6 +561,7 @@ main(int argc, char *argv[])
        printf("- Another program or driver is using the COM port.\n");
        return 2;
     }
+
     /* Reset modem */
     printf(">> ATZ\n"); 
     putserial("ATZ\r");
@@ -479,9 +570,17 @@ main(int argc, char *argv[])
        printf("\nTimed out waiting for OK after ATZ.\n");
        return 3; 
     }
+
     /* Dial */
-    printf(">> ATDT%s\n",phone);
-    putserial("ATDT"); 
+    if(pulse_dial) {
+        printf(">> ATDP%s\n",phone);
+        putserial("ATDP");
+    }
+    else {
+         printf(">> ATDT%s\n",phone);
+         putserial("ATDT"); 
+    
+    } 
     putserial(phone); 
     putserial("\r");
     r=waitfor("CONNECT",60);
