@@ -407,45 +407,39 @@ bps**.
 
 ![86Box Standard Hayes-compatible Modem configuration for Arachne](docs/screenshots/arachne-86box-modem-settings.png)
 
+**Arachne external dial-up / BOOTP configuration**
+
+The Arachne **External dial-up driver setup** also provides a **"Try to do BOOTP"** option, which Arachne documents as working with **SLIPPER, CSLIPPER, and DOSPPPD**. When this option is selected, the manually entered IP address, gateway, and netmask fields are not necessarily used for the connection.
+
+Therefore, values such as `0.0.0.0` visible in the Arachne TCP/IP configuration do not by themselves indicate that the network configuration is invalid. In this test setup, the external SLIP environment provides the network configuration. The serial-port and Hayes-compatible modem settings are handled by the external dial-up setup (RetroSLIP/SLIPPER and the 86Box modem configuration).
+
+The screenshot above documents the **86Box Standard Hayes-compatible Modem configuration** used for the successful Arachne test.
+
 ### MicroWeb
 
-**MicroWeb was also tested successfully with RetroSLIP over COM1.** It was able
-to establish a connection and load Win3x.org through the same
-**RetroSLIP → SLIPPER → mTCP** networking stack.
+**MicroWeb was tested with RetroSLIP over COM1 and was able to establish a
+connection and load Win3x.org through the same RetroSLIP → SLIPPER → mTCP
+networking stack.**
 
 **MicroWeb successfully loading Win3x.org (COM1)**
 
 ![MicroWeb successfully loading Win3x.org over COM1](docs/screenshots/microweb-win3x-com1-working.png)
 
-> **⚠️ Known MicroWeb issue:** MicroWeb can fail while loading a page with a
+> ⚠️ **Known MicroWeb issue:** MicroWeb can fail while loading a page with a
 > **"Divide overflow"** error. The failure has occurred even when RetroSLIP is
 > using **COM1**, so this is **not a COM2-specific issue**. After the divide
 > error, launching MicroWeb again may freeze the DOS system.
-
-![MicroWeb Divide overflow](docs/screenshots/microweb-divide-overflow.png)
-
-The issue has occurred with **COM1 as well as COM2**, so it should **not be
-considered a COM2-specific problem**. The exact cause has not yet been
-determined. It may be related to MicroWeb itself, its configuration, or an
-interaction between MicroWeb and the TCP/IP networking environment.
-
-This is currently documented as a **known MicroWeb issue**, not a confirmed
-RetroSLIP bug. Testing has shown that **RetroSLIP, SLIPPER, and mTCP operate
-correctly**, while **Arachne Web Browser works successfully** with the same
-RetroSLIP → SLIPPER → mTCP setup.
-
-At present:
-
-- **RetroSLIP:** no issue observed
-- **SLIPPER:** no issue observed
-- **mTCP:** no issue observed; mTCP PING and TELNET work
-- **Arachne:** works successfully
-- **MicroWeb:** known **"Divide overflow"** issue; failure observed with COM1
-  and COM2
-- **MicroWeb after the divide error:** may freeze the DOS system when launched
-  again
-
-The MicroWeb issue remains under investigation.
+>
+> ![MicroWeb Divide overflow](docs/screenshots/microweb-divide-overflow.png)
+>
+> The issue has occurred with **COM1 as well as COM2**. The exact cause has not
+> yet been determined. It may be related to MicroWeb itself, its configuration,
+> or an interaction between MicroWeb and the TCP/IP networking environment.
+>
+> This is currently documented as a **known MicroWeb issue**, not a confirmed
+> RetroSLIP issue.
+>
+> MicroWeb: https://github.com/jhhoward/MicroWeb
 
 ### Software references
 
