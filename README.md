@@ -352,11 +352,110 @@ The 1200-bps test successfully established the SLIP connection and allowed mTCP 
 
 At **1200 bps**, communication is very slow. Lower baud rates provide less serial throughput, so network operations take longer and applications with relatively short network timeouts may time out before a response arrives. This is expected behavior at low serial speeds.
 
+## Web Browser Testing
+
+RetroSLIP has also been tested with DOS web browsers through the
+**RetroSLIP → SLIPPER → mTCP** networking stack.
+
+### Arachne
+
+**Arachne Web Browser** was successfully tested with:
+
+```text
+MS-DOS 6.22
+86Box
+Intel 486 Socket 3
+ASUS PVI-486SP3
+Hayes-compatible modem
+COM1
+RetroSLIP
+SLIPPER
+mTCP
+ProtoWeb proxy
+```
+
+Arachne successfully established network connectivity and loaded web pages.
+No issue was observed with **RetroSLIP, SLIPPER, or mTCP** during this test.
+
+#### Arachne configuration screenshots
+
+The following screenshots document the Arachne configuration used during testing,
+including the dialer, serial-port, modem, login, proxy, and mTCP/WATTCP settings.
+
+**Arachne Dialer Setup — serial port, phone number, modem initialization, and
+dialing method**
+
+![Arachne Dialer Setup](docs/screenshots/arachne-dialer-setup.png)
+
+**Arachne Dialer Setup — modem initialization and login script settings**
+
+![Arachne modem and login settings](docs/screenshots/arachne-modem-login-settings.png)
+
+**Arachne Internet Settings — HTTP/FTP proxy configuration**
+
+![Arachne Internet Settings](docs/screenshots/arachne-internet-settings.png)
+
+**Arachne/WATTCP configuration — IP address and TCP/IP settings**
+
+![Arachne WATTCP TCP/IP settings](docs/screenshots/arachne-wattcp-settings.png)
+
+**86Box Standard Hayes-compatible Modem configuration used for the Arachne test**
+
+This screenshot shows the **86Box Network settings and Standard Hayes-compatible
+Modem configuration** used for the Arachne test, including **COM1** and **56000
+bps**.
+
+![86Box Standard Hayes-compatible Modem configuration for Arachne](docs/screenshots/arachne-86box-modem-settings.png)
+
+### MicroWeb
+
+**MicroWeb was also tested successfully with RetroSLIP over COM1.** It was able
+to establish a connection and load Win3x.org through the same
+**RetroSLIP → SLIPPER → mTCP** networking stack.
+
+**MicroWeb successfully loading Win3x.org (COM1)**
+
+![MicroWeb successfully loading Win3x.org over COM1](docs/screenshots/microweb-win3x-com1-working.png)
+
+> **⚠️ Known MicroWeb issue:** MicroWeb can fail while loading a page with a
+> **"Divide overflow"** error. The failure has occurred even when RetroSLIP is
+> using **COM1**, so this is **not a COM2-specific issue**. After the divide
+> error, launching MicroWeb again may freeze the DOS system.
+
+![MicroWeb Divide overflow](docs/screenshots/microweb-divide-overflow.png)
+
+The issue has occurred with **COM1 as well as COM2**, so it should **not be
+considered a COM2-specific problem**. The exact cause has not yet been
+determined. It may be related to MicroWeb itself, its configuration, or an
+interaction between MicroWeb and the TCP/IP networking environment.
+
+This is currently documented as a **known MicroWeb issue**, not a confirmed
+RetroSLIP bug. Testing has shown that **RetroSLIP, SLIPPER, and mTCP operate
+correctly**, while **Arachne Web Browser works successfully** with the same
+RetroSLIP → SLIPPER → mTCP setup.
+
+At present:
+
+- **RetroSLIP:** no issue observed
+- **SLIPPER:** no issue observed
+- **mTCP:** no issue observed; mTCP PING and TELNET work
+- **Arachne:** works successfully
+- **MicroWeb:** known **"Divide overflow"** issue; failure observed with COM1
+  and COM2
+- **MicroWeb after the divide error:** may freeze the DOS system when launched
+  again
+
+The MicroWeb issue remains under investigation.
+
 ### Software references
 
 - **mTCP:** [https://www.brutman.com/mTCP/](https://www.brutman.com/mTCP/)
 - **SLIPPER (SLIPPR15):** [Download the SLIPPER ZIP](https://dos.retropc.se/network/tcpip/general/slippr15.zip)
 - **DOS TCP/IP networking archive:** [https://dos.retropc.se/network/tcpip/general/00_index.htm](https://dos.retropc.se/network/tcpip/general/00_index.htm)
+- **MicroWeb:** [https://github.com/jhhoward/MicroWeb](https://github.com/jhhoward/MicroWeb)
+- **Arachne for MS-DOS:** [https://archive.org/details/msdos_arachne](https://archive.org/details/msdos_arachne)
+- **86Box:** [https://86box.net/](https://86box.net/)
+- **86Box GitHub:** [https://github.com/86Box/86Box](https://github.com/86Box/86Box)
 
 RetroSLIP itself does not provide the TCP/IP stack. Networking is handled by software such as SLIPPER and mTCP.
 
