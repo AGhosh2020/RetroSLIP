@@ -2,87 +2,62 @@
 
 **Hayes-compatible SLIP dialer for DOS**
 
-RetroSLIP is a lightweight SLIP dialer for DOS designed to work with Hayes-compatible serial modems.
-
-It provides modem initialization, dialing, optional login/password handling, SLIP connection setup, and modem hang-up functionality.
+RetroSLIP is a lightweight SLIP dialer for DOS designed to work with Hayes-compatible serial modems. It provides modem initialization, dialing, optional login/password handling, SLIP connection setup, and modem hang-up functionality.
 
 ## Version
 
-**Current version: v1.1.0**
+**Current version: v2.0.0**
 
-RetroSLIP v1.1.0 adds selectable modem dialing methods while maintaining
-backward compatibility with existing configurations.
+RetroSLIP v2.0.0 introduces a compatibility-first BIOS serial backend while retaining an optional direct UART backend for high-speed serial operation.
 
-### What's new in v1.1.0
+### What's new in v2.0.0
 
-- Added **tone dialing** using `ATDT`.
-- Added **pulse dialing** using `ATDP`.
-- Tone dialing remains the default.
-- Existing RetroSLIP commands remain compatible with v1.00 configurations.
+- **BIOS backend is now the default.** RetroSLIP uses BIOS INT 14h serial services and reads the COM-port I/O address from the BIOS Data Area (BDA).
+- This avoids assuming traditional PC mappings such as COM1 = `03F8h` and COM2 = `02F8h`, which is important on machines such as the IBM PCjr.
+- Added an optional **DIRECT UART** backend for high-speed operation.
+- `/DIRECT=xxxx` and `/UART=xxxx` are aliases for explicit UART I/O-base selection.
+- BIOS mode supports standard BIOS serial rates through **9600 bps**.
+- DIRECT mode supports high-speed UART rates up to **115200 bps**.
+- `56000` is accepted as an input value and internally mapped to the standard UART rate **57600 bps**.
+- Improved compatibility with older DOS systems and unusual COM-port mappings.
+- `/H` and `/HANGUP` can be used without specifying a baud rate.
+- Hang-up uses the BIOS-discovered COM address and successfully reports modem `NO CARRIER` when the connection is terminated.
 
-### Current v1.1.0 Screenshot
+## Current v2.0.0 Screenshot
 
-The following screenshot shows the current **RetroSLIP v1.1.0** command-line
-interface and usage information:
+The following screenshot shows the current **RetroSLIP v2.0.0** command-line interface and usage information:
 
-![RetroSLIP v1.1.0 current version](docs/screenshots/rslip-current-version.png)
+![RetroSLIP v2.0.0 current version](docs/screenshots/rslip-current-version.png)
 
-The screenshot documents the current v1.1.0 usage display, including `/H` and
-`/HANGUP`. Existing v1.00 commands remain compatible with v1.1.0.
+### Previous v1.1.0 Screenshot
 
+The previous v1.1.0 screenshot is intentionally retained for historical/reference purposes:
 
+![RetroSLIP v1.1.0 previous version](docs/screenshots/rslip-v1.1.0.png)
+
+The older screenshot documents the previous command-line interface. The v2.0.0 interface and serial backend behavior are documented above.
 
 ## Features
 
 - Hayes-compatible modem dialing
 - SLIP connection support
 - Serial COM1–COM4 support
-- UART-based serial communication
-- Supports standard UART baud rates from 300 to 115200 bps
-- `56000` bps input is accepted and internally mapped to the standard UART rate of `57600` bps
+- **BIOS INT 14h serial backend** using the BIOS Data Area for COM-port discovery
+- Optional **DIRECT UART backend** with an explicitly supplied I/O base
+- BIOS serial rates through 9600 bps
+- High-speed DIRECT UART rates up to 115200 bps
+- `56000` bps input accepted and internally mapped to `57600` bps
 - Optional username and password login
 - Modem hang-up using `/H` or `/HANGUP`
-- All command-line options are case-insensitive
-- Designed for DOS
-- Compatible with the SLIPPER SLIP driver and mTCP networking stack
-
-## Project Status
-
-RetroSLIP was compiled with **Borland Turbo C 2.01** and tested primarily in:
-
-- **MS-DOS 6.22**
-- **86Box**
-- **Intel 486 Socket 3**
-- **ASUS PVI-486SP3**
-- **16 MB RAM**
-- Hayes-compatible modem
-- 16550-compatible UART with FIFO enabled
-- SLIPPER
-- mTCP
-
-Additional compatibility testing was successfully performed using:
-
-- **IBM AT Model 5170**
-- **Intel 80286**
-- **IBM PC DOS 3.00**
-- **86Box**
-- **512 KB RAM**
-- **COM1 at 1200 bps**
-- **86Box Standard Hayes-compatible Modem**
-- **SLIP mode**
-- SLIPPER
-- mTCP
-
-An 8250 UART is supported by the program but has **not been tested on a real IBM PC**.
+- Case-insensitive command-line options
+- Designed for DOS and older PC-compatible systems
+- Compatible with the **SLIPPER** SLIP driver and **mTCP** networking stack
 
 ## Usage
 
 ```text
-RSLIP COM1|COM2|COM3|COM4|1|2|3|4 baud phone [user] [password] [OPTION]
-
-RSLIP COM1|COM2|COM3|COM4|1|2|3|4 [baud] /H
-
-RSLIP COM1|COM2|COM3|COM4|1|2|3|4 [baud] /HANGUP
+RSLIP COMx baud phone [user] [password] [OPTION]
+RSLIP COMx /H or /HANGUP
 ```
 
 ### Arguments
@@ -90,192 +65,79 @@ RSLIP COM1|COM2|COM3|COM4|1|2|3|4 [baud] /HANGUP
 | Argument | Description |
 |---|---|
 | `COMx` / `1\|2\|3\|4` | Serial port, COM1 through COM4 |
-| `baud` | UART baud rate (300–115200; `56000` maps to `57600`); required for normal dialing, optional for `/H` and `/HANGUP` |
+| `baud` | BIOS: standard rates through 9600; DIRECT: rates up to 115200; `56000` maps to `57600` |
 | `phone` | Telephone number to dial |
 | `user` | Optional login username |
 | `password` | Optional login password |
 | `/TONE` | Use tone dialing (`ATDT`); default |
 | `/PULSE` | Use pulse dialing (`ATDP`) |
-| `/H` | Hang up an active modem connection |
-| `/HANGUP` | Hang up an active modem connection |
-| `OPTION` | `/TONE`, `/PULSE`, `/H`, or `/HANGUP`; options are case-insensitive |
+| `/H` | Hang up an active modem connection; **no baud rate is accepted** |
+| `/HANGUP` | Alias for `/H`; **no baud rate is accepted** |
+| `/DIRECT=xxxx` | Use DIRECT UART mode at the specified hexadecimal I/O base |
+| `/UART=xxxx` | Alias for `/DIRECT=xxxx` |
 
 ### Examples
 
+BIOS mode:
+
 ```text
 RSLIP COM1 2400 5551234
-RSLIP 1 2400 5551234
 RSLIP COM2 9600 5551234 user password
-RSLIP 2 9600 5551234 user password
-RSLIP COM3 28800 18005551234
-RSLIP 3 28800 18005551234
-RSLIP COM1 1200 5551234 /TONE
+RSLIP COM1 9600 5551234 /TONE
 RSLIP COM1 1200 5551234 /PULSE
-RSLIP COM2 56000 0000
-RSLIP COM2 /H
-RSLIP 2 /HANGUP
-RSLIP COM2 56000 /H
-RSLIP 2 56000 /HANGUP
-```
-
-All options are **case-insensitive**.
-
-### Baud-rate note
-
-`56000` bps is accepted as a convenient input value and internally uses the standard UART rate of `57600` bps.
-
-For example:
-
-```text
-RSLIP COM2 56000 0000
-```
-
-will configure the UART for `57600` bps.
-
-## Hang-up command compatibility
-
-The hang-up commands accept the baud rate optionally:
-
-```text
 RSLIP COM2 /H
 RSLIP COM2 /HANGUP
 ```
 
-The older form with a baud rate remains supported for compatibility:
+High-speed DIRECT mode:
 
 ```text
-RSLIP COM2 28800 /H
-RSLIP COM2 28800 /HANGUP
+RSLIP COM1 57600 5551234 /DIRECT=03F8
+RSLIP COM1 56000 5551234 /DIRECT=03F8
+RSLIP COM2 57600 5551234 /UART=02F8
+RSLIP COM1 115200 5551234 /DIRECT=03F8
 ```
 
-For normal dialing, the baud rate remains required.
+`/DIRECT=xxxx` and `/UART=xxxx` require the user to supply the actual UART I/O base. DIRECT mode does not assume a COM-port address.
 
-## WARNING
+## Hang-up
 
-**Do NOT select a COM port used by a serial mouse or another serial device, such as a serial printer, serial terminal, or other serial peripheral.**
-
-Doing so may cause **device malfunction or strange behavior**.
-
-Make sure the selected COM port is connected to the intended Hayes-compatible modem.
-
-## Possible AT-command Failure
-
-If RetroSLIP reports:
+The hang-up command does not require a baud rate:
 
 ```text
-No response to AT command.
-```
-
-possible causes include:
-
-- Wrong COM port
-- Device is not a Hayes-compatible modem
-- Modem is already connected and in data mode
-- Another program or driver is using the COM port
-- The selected COM port belongs to another serial device
-
-## Disconnecting After Ctrl+Alt+Del
-
-If **Ctrl+Alt+Del** is pressed while a modem connection is active, the modem may remain connected.
-
-Before reconnecting, run either:
-
-```text
-RSLIP COMx /H
-```
-
-or:
-
-```text
-RSLIP COMx /HANGUP
-```
-
-The baud rate is optional for hang-up commands. If a baud rate is supplied,
-RetroSLIP uses it; otherwise, the current UART baud rate is used.
-
-`/H` and `/HANGUP` are case-insensitive, and the baud rate is optional
-when using either hang-up option.
-
-For example:
-
-```text
-RSLIP COM2 /H
-```
-
-or:
-
-```text
+RSLIP COM1 /H
 RSLIP COM2 /HANGUP
 ```
 
-The older form with an explicit baud rate remains supported:
+In **v2.0.0, `/H` and `/HANGUP` no longer accept a baud-rate argument**. The hang-up command is intentionally independent of baud-rate selection and must be used in the following form:
 
 ```text
-RSLIP COM2 28800 /H
-RSLIP COM2 28800 /HANGUP
+RSLIP COM1 /H
+RSLIP COM2 /HANGUP
 ```
 
-In most cases, this will successfully disconnect the modem and allow you to reconnect normally.
+A command such as `RSLIP COM2 28800 /H` is **not a valid v2.0.0 hang-up command**.
 
-If the modem does not disconnect or the system remains in an unusable state, a **hard reset may be required**.
+After hang-up, RetroSLIP reports the modem result and confirms that the connection was terminated. In testing, the modem returned `NO CARRIER` after the hang-up sequence.
+
+If **Ctrl+Alt+Del** is pressed while a modem connection is active, the modem may remain connected. Run `/H` or `/HANGUP` before reconnecting.
 
 ## Using RetroSLIP with SLIPPER and mTCP
 
-RetroSLIP can be used together with the **SLIPPER** SLIP driver and **mTCP**.
+RetroSLIP can be used with the **SLIPPER** SLIP driver and **mTCP**.
 
-> **Note:** The configuration below is an example for **86Box's SLIRP networking with its Standard Hayes-compatible Modem on a serial COM port**. It is not intended to imply that the exact 86Box serial-modem settings apply to every real modem or serial setup.
+The networking configuration used for the current multi-machine tests is intentionally the **same mTCP configuration on all machines**. This keeps the tests focused on the DOS machine, UART, modem, and packet-driver layer rather than changing the TCP/IP configuration between systems.
 
-### Example configuration
+### Common mTCP configuration
 
-> **86Box-specific dial-up number:** `0000` and `0.0.0.0` are the default
-> dial-up numbers used by the **86Box Standard Hayes-compatible Modem / SLIRP
-> test environment**. They are specific to 86Box testing and are **not**
-> RetroSLIP default telephone numbers. When using a real modem or another
-> environment, replace them with the appropriate telephone number.
-
-RetroSLIP:
-
-Default tone dialing:
-
-```text
-RSLIP COM2 56000 0000
-```
-
-Explicit tone dialing:
-
-```text
-RSLIP COM2 56000 0000 /TONE
-```
-
-Pulse dialing:
-
-```text
-RSLIP COM2 56000 0000 /PULSE
-```
-
-The existing command without `/TONE` or `/PULSE` remains valid and uses
-tone dialing (`ATDT`) by default.
-
-or:
-
-```text
-RSLIP COM2 56000 0.0.0.0
-```
-
-SLIPPER:
-
-```text
-SLIPPER COM2 VEC=60 BAUD=56000 ETHER
-```
-
-mTCP environment:
+Environment variables:
 
 ```text
 SET MTCPCFG=D:\PROGRAMS\MTCP\MTCP.CFG
 SET MTCPSLIP=true
 ```
 
-**Example `MTCP.CFG` used with this configuration:**
+`MTCP.CFG`:
 
 ```text
 PACKETINT 0x60
@@ -285,173 +147,157 @@ GATEWAY 10.0.2.2
 NAMESERVER 8.8.8.8
 ```
 
-The `ETHER` option is used because mTCP expects an Ethernet-style network interface.
+This same configuration was used across the current DOS/86Box machine tests, including the 486, IBM PC AT Model 5170, IBM PC 5150, IBM PCjr, and Amstrad PC2086 tests.
 
-### 1200 bps IBM AT / PC DOS 3.00 example
+For the 86Box SLIRP modem test environment, `0000` / `0.0.0.0` are used as the dial-up test values. These are specific to the 86Box test environment and are not RetroSLIP default telephone numbers.
 
-The following configuration was successfully tested in **86Box** using an emulated **IBM AT Model 5170 (Intel 80286)** running **IBM PC DOS 3.00**, with **512 KB RAM** and **COM1 at 1200 bps**.
+## Current Compatibility Testing
 
-The 86Box network configuration used:
+### Intel 486 / MS-DOS 6.22
 
-```text
-Network mode: SLIRP
-Adapter: Standard Hayes-compatible Modem
-Serial port: COM1
-Baud rate: 1200
-```
-
-This is specifically an **86Box serial-modem configuration**.
-
-RetroSLIP:
-
-Default tone dialing:
+Primary high-speed test environment:
 
 ```text
-RSLIP COM1 1200 <phone-number>
+86Box
+MS-DOS 6.22
+Intel 486 Socket 3
+ASUS PVI-486SP3
+16 MB RAM
+Hayes-compatible modem
+16550-compatible UART
+COM2
+56000 input -> 57600 UART rate
+SLIPPER 1.5
+mTCP
 ```
 
-Explicit tone dialing:
+RetroSLIP successfully establishes the SLIP connection at the high-speed DIRECT UART setting. SLIPPER and mTCP networking work, including successful 4/4 ping tests. Arachne also works through the full RetroSLIP -> SLIPPER -> mTCP stack.
+
+![486 mTCP ping](docs/screenshots/v2.0.0/486-mtcp-ping.png)
+
+![486 Arachne web access](docs/screenshots/v2.0.0/486-arachne-google.png)
+
+### Amstrad PC2086 / Intel 8086 @ 8 MHz
+
+The Amstrad PC2086 test demonstrates that an 8086-class system can use RetroSLIP at high speed:
 
 ```text
-RSLIP COM1 1200 <phone-number> /TONE
+Amstrad PC2086
+Intel 8086 @ 8 MHz
+640 KB RAM
+MS-DOS 3.30A
+COM1
+DIRECT UART 03F8h
+56000 input -> 57600 UART rate
+SLIPPER 1.5
+mTCP
 ```
 
-Pulse dialing:
+The full stack works successfully. mTCP ping completed with **4/4 replies received**, and MicroWeb successfully loaded Wiby and FrogFind.
 
-```text
-RSLIP COM1 1200 <phone-number> /PULSE
-```
+![Amstrad PC2086 RetroSLIP at 57600 bps](docs/screenshots/v2.0.0/pc2086-rslip-direct-57600.png)
 
-The original command remains valid in v1.1.0 because tone dialing is still
-the default.
+![Amstrad PC2086 SLIPPER](docs/screenshots/v2.0.0/pc2086-slipper-56000.png)
 
-SLIPPER:
+![Amstrad PC2086 mTCP ping](docs/screenshots/v2.0.0/pc2086-mtcp-ping.png)
 
-```text
-SLIPPER COM1 VEC=60 BAUD=1200 ETHER
-```
+![Amstrad PC2086 MicroWeb loading Wiby](docs/screenshots/v2.0.0/pc2086-microweb-wiby.png)
 
-**`MTCP.CFG` used in this 1200 bps test:**
+### IBM PC AT Model 5170 / Intel 80286
 
-```text
-PACKETINT 0x60
-IPADDR 10.0.2.15
-NETMASK 255.255.255.0
-GATEWAY 10.0.2.2
-NAMESERVER 8.8.8.8
-```
+The IBM PC AT Model 5170 was tested with the **BIOS backend**, using the BIOS-discovered COM1 address and 9600 bps. The full RetroSLIP -> SLIPPER -> mTCP stack works, and MicroWeb successfully loads web pages such as Wiby.
 
-mTCP environment:
+![IBM PC AT Model 5170 RetroSLIP BIOS backend](docs/screenshots/v2.0.0/at5170-rslip-bios-9600.png)
 
-```text
-SET MTCPCFG=D:\PROGRAMS\MTCP\MTCP.CFG
-SET MTCPSLIP=true
-```
+![IBM PC AT Model 5170 mTCP ping](docs/screenshots/v2.0.0/at5170-mtcp-ping.png)
 
-The 1200-bps test successfully established the SLIP connection and allowed mTCP networking applications to run, including **mTCP PING** and **mTCP TELNET**.
+![IBM PC AT Model 5170 MicroWeb Wiby](docs/screenshots/v2.0.0/at5170-microweb-wiby.png)
 
-At **1200 bps**, communication is very slow. Lower baud rates provide less serial throughput, so network operations take longer and applications with relatively short network timeouts may time out before a response arrives. This is expected behavior at low serial speeds.
+An earlier IBM PC AT Model 5170 test at **1200 bps** also successfully demonstrated mTCP TELNET connectivity:
+
+![IBM PC AT Model 5170 mTCP TELNET at 1200 bps](docs/screenshots/ibm-at-pc-dos-3-1200-mtcp-telnet.png)
+
+
+### IBM PC 5150 (1982) / Intel 8088
+
+The IBM PC 5150 was tested with the BIOS backend at 9600 bps. RetroSLIP, SLIPPER, and mTCP networking work successfully; the mTCP configuration is the same as the other current tests.
+
+MicroWeb is a separate issue on this machine. It can initialize its network interface, but the video initialization/selection stage can result in a black screen and/or **Divide overflow**. This was also reproduced when testing MicroWeb without RetroSLIP and SLIPPER initialized, so it is **not currently considered a confirmed RetroSLIP or SLIPPER problem**.
+
+The exact cause has not been determined. It may involve MicroWeb, DOS, video-mode handling, or 86Box emulation.
+
+![IBM PC 5150 RetroSLIP BIOS backend](docs/screenshots/v2.0.0/pc5150-rslip-bios-9600.png)
+
+![IBM PC 5150 mTCP ping](docs/screenshots/v2.0.0/pc5150-mtcp-ping.png)
+
+![IBM PC 5150 MicroWeb video-mode selection](docs/screenshots/v2.0.0/pc5150-microweb-video-init.png)
+
+![IBM PC 5150 MicroWeb black screen after video initialization](docs/screenshots/v2.0.0/pc5150-microweb-black-screen.png)
+
+### IBM PCjr
+
+The IBM PCjr was successfully tested with RetroSLIP using the BIOS backend. Its serial-port mapping is unusual: with no internal modem, the rear RS-232 serial port is logically COM1 while the physical I/O base is `02F8h` / IRQ3. The BIOS backend correctly discovers the address instead of assuming the traditional PC COM1 mapping.
+
+The PCjr test used **EtherSLIP** with mTCP at 9600 bps. The network stack worked and mTCP ping completed with **4/4 replies received**.
+
+![IBM PCjr EtherSLIP configuration](docs/screenshots/v2.0.0/pcjr-etherslip-9600.png)
+
+![IBM PCjr mTCP ping](docs/screenshots/v2.0.0/pcjr-mtcp-ping.png)
+
+MicroWeb was also tested on the PCjr, but video/graphics initialization did not work reliably. This is documented as a MicroWeb compatibility issue rather than a confirmed RetroSLIP networking failure.
+
+## SLIPPER vs EtherSLIP
+
+Both SLIPPER and EtherSLIP can provide a packet-driver interface for DOS networking, but in the current tests **EtherSLIP is noticeably slower than SLIPPER**.
+
+- **SLIPPER** is the preferred packet driver when it works correctly on the target machine.
+- **EtherSLIP** is useful as a compatibility alternative and was successfully used on the IBM PCjr and 486 tests.
+- The difference is most noticeable in interactive applications such as DOS web browsers and TELNET, where lower serial/network throughput becomes apparent.
+
+This is a packet-driver performance observation from the current test environments, not a claim that every hardware or emulator configuration will produce exactly the same performance.
 
 ## Web Browser Testing
 
-RetroSLIP has also been tested with DOS web browsers through the
-**RetroSLIP → SLIPPER → mTCP** networking stack.
+RetroSLIP has been tested with DOS web browsers through the RetroSLIP -> packet driver -> mTCP networking stack.
 
 ### Arachne
 
-**Arachne Web Browser** was successfully tested with:
-
-```text
-MS-DOS 6.22
-86Box
-Intel 486 Socket 3
-ASUS PVI-486SP3
-Hayes-compatible modem
-COM1
-RetroSLIP
-SLIPPER
-mTCP
-ProtoWeb proxy
-```
-
-Arachne successfully established network connectivity and loaded web pages.
-No issue was observed with **RetroSLIP, SLIPPER, or mTCP** during this test.
-
-#### Arachne configuration screenshots
-
-The following screenshots document the Arachne configuration used during testing,
-including the dialer, serial-port, modem, login, proxy, and mTCP/WATTCP settings.
-
-**Arachne Dialer Setup — serial port, phone number, modem initialization, and
-dialing method**
-
-![Arachne Dialer Setup](docs/screenshots/arachne-dialer-setup.png)
-
-**Arachne Dialer Setup — modem initialization and login script settings**
-
-![Arachne modem and login settings](docs/screenshots/arachne-modem-login-settings.png)
-
-**Arachne Internet Settings — HTTP/FTP proxy configuration**
-
-![Arachne Internet Settings](docs/screenshots/arachne-internet-settings.png)
-
-**Arachne/WATTCP configuration — IP address and TCP/IP settings**
-
-![Arachne WATTCP TCP/IP settings](docs/screenshots/arachne-wattcp-settings.png)
-
-**86Box Standard Hayes-compatible Modem configuration used for the Arachne test**
-
-This screenshot shows the **86Box Network settings and Standard Hayes-compatible
-Modem configuration** used for the Arachne test, including **COM1** and **56000
-bps**.
-
-![86Box Standard Hayes-compatible Modem configuration for Arachne](docs/screenshots/arachne-86box-modem-settings.png)
-
-**Arachne external dial-up / BOOTP configuration**
-
-The Arachne **External dial-up driver setup** also provides a **"Try to do BOOTP"** option, which Arachne documents as working with **SLIPPER, CSLIPPER, and DOSPPPD**. When this option is selected, the manually entered IP address, gateway, and netmask fields are not necessarily used for the connection.
-
-Therefore, values such as `0.0.0.0` visible in the Arachne TCP/IP configuration do not by themselves indicate that the network configuration is invalid. In this test setup, the external SLIP environment provides the network configuration. The serial-port and Hayes-compatible modem settings are handled by the external dial-up setup (RetroSLIP/SLIPPER and the 86Box modem configuration).
-
-The screenshot above documents the **86Box Standard Hayes-compatible Modem configuration** used for the successful Arachne test.
+Arachne works successfully on the 486 test system with RetroSLIP, SLIPPER, and mTCP. Web pages can be loaded through the network connection.
 
 ### MicroWeb
 
-**MicroWeb was tested with RetroSLIP over COM1 and was able to establish a
-connection and load Win3x.org through the same RetroSLIP → SLIPPER → mTCP
-networking stack.**
+**MicroWeb is a current open-source DOS web browser project designed to run on minimal/vintage hardware.** It is not being treated here as an old 30-year-old browser.
 
-**MicroWeb successfully loading Win3x.org (COM1)**
+MicroWeb results are mixed across machines:
 
-![MicroWeb successfully loading Win3x.org over COM1](docs/screenshots/microweb-win3x-com1-working.png)
+| Machine | MicroWeb result |
+|---|---|
+| Intel 486 | SLIPPER can produce **Divide overflow**; EtherSLIP can load FrogFind but may eventually freeze |
+| Amstrad PC2086 (8086 @ 8 MHz) | **Works**; Wiby and FrogFind successfully loaded |
+| IBM PC AT Model 5170 | **Works** with the full RetroSLIP + SLIPPER + mTCP stack; Wiby successfully loaded |
+| IBM PC 5150 | **Fails during/after video initialization** with black screen and/or Divide overflow; also reproduced without RetroSLIP/SLIPPER |
+| IBM PCjr | **Video/graphics initialization issue**; networking itself works with EtherSLIP + mTCP |
 
-> ⚠️ **Known MicroWeb issue:** MicroWeb can fail while loading a page with a
-> **"Divide overflow"** error. The failure has occurred even when RetroSLIP is
-> using **COM1**, so this is **not a COM2-specific issue**. After the divide
-> error, launching MicroWeb again may freeze the DOS system.
->
-> ![MicroWeb Divide overflow](docs/screenshots/microweb-divide-overflow.png)
->
-> The issue has occurred with **COM1 as well as COM2**. The exact cause has not
-> yet been determined. It may be related to MicroWeb itself, its configuration,
-> or an interaction between MicroWeb and the TCP/IP networking environment.
->
-> This is currently documented as a **known MicroWeb issue**, not a confirmed
-> RetroSLIP issue.
->
-> MicroWeb: https://github.com/jhhoward/MicroWeb
+The MicroWeb failures on the 486, PC 5150, and PCjr are not currently attributed to a single RetroSLIP bug. The exact cause remains undetermined where noted above.
 
-### Software references
+The existing MicroWeb divide-overflow screenshot from earlier testing is retained as well:
 
-- **mTCP:** [https://www.brutman.com/mTCP/](https://www.brutman.com/mTCP/)
-- **SLIPPER (SLIPPR15):** [Download the SLIPPER ZIP](https://dos.retropc.se/network/tcpip/general/slippr15.zip)
-- **DOS TCP/IP networking archive:** [https://dos.retropc.se/network/tcpip/general/00_index.htm](https://dos.retropc.se/network/tcpip/general/00_index.htm)
-- **MicroWeb:** [https://github.com/jhhoward/MicroWeb](https://github.com/jhhoward/MicroWeb)
-- **Arachne for MS-DOS:** [https://archive.org/details/msdos_arachne](https://archive.org/details/msdos_arachne)
-- **86Box:** [https://86box.net/](https://86box.net/)
-- **86Box GitHub:** [https://github.com/86Box/86Box](https://github.com/86Box/86Box)
+![MicroWeb Divide overflow](docs/screenshots/microweb-divide-overflow.png)
 
-RetroSLIP itself does not provide the TCP/IP stack. Networking is handled by software such as SLIPPER and mTCP.
+MicroWeb project: https://github.com/jhhoward/MicroWeb
+
+## Software References
+
+- **mTCP:** https://www.brutman.com/mTCP/
+- **SLIPPER (SLIPPR15):** https://dos.retropc.se/network/tcpip/general/slippr15.zip
+- **EtherSLIP:** https://github.com/mbbrutman/EtherSLIP
+- **DOS TCP/IP networking archive:** https://dos.retropc.se/network/tcpip/general/00_index.htm
+- **MicroWeb:** https://github.com/jhhoward/MicroWeb
+- **Arachne for MS-DOS:** https://archive.org/details/msdos_arachne
+- **86Box:** https://86box.net/
+- **86Box GitHub:** https://github.com/86Box/86Box
+
+RetroSLIP itself does not provide the TCP/IP stack. Networking is handled by software such as SLIPPER, EtherSLIP, and mTCP.
 
 ## Build Instructions
 
@@ -475,14 +321,7 @@ RSLIP.EXE
 
 `RSLIP.C` was developed for the Turbo C 2.01 environment.
 
-If `RSLIP.C` is opened and saved using a modern editor such as:
-
-- Visual Studio Code
-- Notepad++
-- Windows Notepad
-- another modern text editor
-
-Turbo C 2.01 may fail to compile the file because of differences in text-file formatting or encoding.
+If `RSLIP.C` is opened and saved using a modern editor, Turbo C 2.01 may fail to compile the file because of differences in text-file formatting or encoding.
 
 If this happens:
 
@@ -495,95 +334,13 @@ If this happens:
 TCC RSLIP.C
 ```
 
-## Tested Configuration
-
-### Primary 486 test
-
-The primary test environment is:
-
-```text
-86Box
-MS-DOS 6.22
-Intel 486 Socket 3
-ASUS PVI-486SP3
-16 MB RAM
-COM2
-28800 bps and 56000 bps input
-Hayes-compatible modem
-16550-compatible UART
-FIFO enabled
-SLIPPER
-mTCP
-```
-
-Testing has included:
-
-- Hayes modem dialing
-- SLIP connection establishment
-- SLIPPER
-- mTCP networking
-- Successful ping
-
-### IBM AT Model 5170 / PC DOS 3.00 test
-
-Additional testing was successfully performed in **86Box** using an emulated **IBM AT Model 5170 (Intel 80286)** running **IBM PC DOS 3.00**. The machine was configured with **512 KB RAM**, using **COM1 at 1200 bps**.
-
-```text
-86Box
-IBM AT Model 5170
-Intel 80286
-IBM PC DOS 3.00
-512 KB RAM
-COM1
-1200 bps
-Hayes-compatible modem
-16450 UART
-SLIPPER
-mTCP
-TELNET
-```
-
-RetroSLIP successfully established the SLIP link at **1200 bps**. The test also successfully used **SLIPPER**, **mTCP PING**, and **mTCP TELNET** over the SLIP connection.
-
-#### 86Box IBM AT / PC DOS 3.00 screenshots
-
-The following screenshots document the **86Box IBM AT Model 5170** test configuration.
-
-> **Version note:** Some existing screenshots may show **RetroSLIP v1.00**.
-> The commands shown in those screenshots remain valid in **v1.1.0**.
-> v1.1.0 keeps the existing tone-dialing behavior (`ATDT`) as the default;
-> `/TONE` makes that behavior explicit, while `/PULSE` selects pulse dialing.
-
-**IBM AT Model 5170 / PC DOS 3.00 / 512 KB RAM**
-
-![86Box IBM AT Model 5170 machine settings](docs/screenshots/ibm-at-5170-machine-settings.png)
-
-**86Box SLIRP network adapter using a COM1 Hayes-compatible modem**
-
-![86Box SLIRP network settings](docs/screenshots/ibm-at-5170-slip-network-settings.png)
-
-**COM1 configured for 1200 bps**
-
-![86Box Hayes-compatible modem configuration at 1200 bps](docs/screenshots/ibm-at-5170-modem-1200bps-settings.png)
-
-The DOS-side test screenshots are also included:
-
-![RetroSLIP running on IBM AT Model 5170 with IBM PC DOS 3.00 at 1200 bps](docs/screenshots/ibm-at-pc-dos-3-1200-retroslip.png)
-
-![mTCP networking over the 1200 bps SLIP connection](docs/screenshots/ibm-at-pc-dos-3-1200-mtcp-telnet.png)
-
-**mTCP TELNET connected to `bbs.protoweb.org`**
-
-![mTCP TELNET connected to bbs.protoweb.org](docs/screenshots/ibm-at-pc-dos-3-1200-mtcp-bbs.png)
-
-
 ## Baud-Rate Testing
 
-The following baud rates have been tested successfully:
+The following baud-rate configurations have been tested successfully:
 
-- **1,200 bps** — tested on an emulated IBM AT Model 5170 / Intel 80286 running IBM PC DOS 3.00 in 86Box
-- **28,800 bps**
-- **56,000 bps input**, internally using **57,600 bps**
+- **1200 bps** — IBM AT Model 5170 test
+- **9600 bps** — BIOS-backend tests including IBM PC 5150 and IBM PCjr
+- **56,000 bps input -> 57,600 bps UART rate** — high-speed DIRECT UART tests including the 486 and Amstrad PC2086
 
 Other standard UART baud rates are supported by the program, including:
 
@@ -593,6 +350,7 @@ Other standard UART baud rates are supported by the program, including:
 2400
 4800
 9600
+14400
 19200
 28800
 38400
@@ -601,130 +359,55 @@ Other standard UART baud rates are supported by the program, including:
 115200
 ```
 
-However, not every supported baud rate has been individually tested.
+Not every supported baud rate has been individually tested.
 
-Additional testing on different hardware, UARTs, modems, and baud rates is welcome.
+## Project Status
+
+RetroSLIP v2.0.0 was compiled with **Borland Turbo C 2.01** and tested primarily in **86Box**.
+
+Current compatibility testing includes:
+
+- MS-DOS 6.22 on Intel 486
+- Amstrad PC2086 / Intel 8086 @ 8 MHz
+- IBM PC AT Model 5170 / Intel 80286
+- IBM PC 5150 (1982) / Intel 8088
+- IBM PCjr / Intel 8088
+
+Testing covers BIOS serial operation, DIRECT UART operation, Hayes-compatible modem dialing, SLIP packet drivers, mTCP networking, TELNET, and DOS web browsers.
+
+## Community Feedback
+
+RetroSLIP has benefited from feedback and suggestions from members of the VOGONS community. Several suggestions and recommendations were incorporated into the project, while others were considered but not adopted.
+
+This community feedback helped influence RetroSLIP's development, compatibility testing, and documentation, particularly during the development of v2.0.0.
+
+VOGONS discussion:
+https://www.vogons.org/viewtopic.php?t=112205
 
 ## Known Limitations
 
-- Testing has primarily been performed on **MS-DOS 6.22**.
-- Testing has primarily been performed in **86Box**.
-- Real IBM PC or IBM-compatible hardware has not been tested.
-- 8250 UART support is present but has not been tested on real hardware.
-- Testing includes a 16550-compatible UART with FIFO enabled in the primary 486 test and an 16450 UART in the IBM AT Model 5170 test.
-- Only a Hayes-compatible modem setup has been tested.
+- Testing has primarily been performed in **86Box** rather than on physical vintage hardware.
+- Real IBM PC/XT/AT/PCjr hardware has not yet been tested.
+- 8250 UART compatibility has been tested in emulation but not on physical vintage hardware.
+- The primary high-speed DIRECT UART tests assume a standard **115200-baud UART reference clock**.
+- Unusual UART clocks may require different divisors in DIRECT mode.
+- Only Hayes-compatible modem configurations have been tested.
 - Other DOS versions have not been extensively tested.
-- **IBM PC DOS 3.00 has been tested; other PC DOS versions have not been extensively tested.**
-- **DR-DOS and FreeDOS have not been extensively tested.**
-- Other DOS emulators have not been tested.
-- Other SLIP drivers have not been tested.
-- Other DOS TCP/IP applications have not been extensively tested.
-- Real physical Hayes-compatible serial modems have not been tested.
-- Username/password dial-up SLIP authentication has not been tested.
-- Real physical serial modems and dial-up connections have not been tested.
-- Not every supported baud rate has been individually tested.
-- Behavior may vary depending on the UART, modem, emulator, serial configuration, and DOS environment.
+- DR-DOS and FreeDOS have not been extensively tested.
+- Other DOS emulators have not been extensively tested.
+- SLIPPER and EtherSLIP have been tested; other SLIP drivers have not been extensively tested.
+- MicroWeb has known machine/video/driver-specific compatibility issues documented above.
 
-## Compatibility
+## Video Demo
 
-RetroSLIP should be considered **experimental retrocomputing software**.
+**RetroSLIP v2.0.0 demo:**
 
-It was developed primarily for:
+https://www.youtube.com/watch?v=V9WMD1h2ED8
 
-```text
-MS-DOS 6.22
-IBM PC DOS 3.00
-86Box
-Intel 486 / Intel 80286
-Hayes-compatible serial modems
-SLIPPER
-mTCP
-```
-
-Compatibility with other configurations may vary.
-
-## Dialing Methods
-
-RetroSLIP supports the following dialing methods. The dialing options are **case-insensitive**:
-
-- **Tone dialing** — `ATDT` (default)
-- **Pulse dialing** — `ATDP`
-
-Examples:
-
-```text
-RSLIP COM1 1200 5551234
-RSLIP COM1 1200 5551234 /TONE
-RSLIP COM1 1200 5551234 /PULSE
-```
-
-If no dialing method is specified, RetroSLIP uses tone dialing (`ATDT`).
-
-> **Note:** Tone & Pulse dialing has not been tested with a real physical modem or telephone line.
-
-## Demo
-
-The demonstration video was recorded using **RetroSLIP v1.00**.
-
-The same demonstration remains applicable to **RetroSLIP v1.1.0** because
-the existing dialing behavior is unchanged when no dialing method option
-is specified. Tone dialing (`ATDT`) remains the default.
-
-A demonstration video shows RetroSLIP running on:
-
-**486 Socket 3 / MS-DOS 6.22 / 86Box**
-
-The demonstration covers:
-
-- Hayes-compatible modem dialing
-- SLIP connection establishment
-- SLIPPER
-- mTCP networking
-- Successful network connectivity
-
-**YouTube Demo:**
-
-https://www.youtube.com/watch?v=zzhTUORcnJM
-
-The existing 486 Socket 3 demonstration remains part of the project documentation.
-
-> **Note:** The demonstration was recorded with RetroSLIP v1.00.
-> It remains valid for RetroSLIP v1.1.0 because tone dialing (`ATDT`) is
-> still the default. The video does not demonstrate the new `/PULSE` option.
-
-
-## Why RetroSLIP?
-
-The project was originally created because existing SLIP dialing tools did not work correctly with the author's particular **86Box + MS-DOS 6.22** setup.
-
-Rather than relying on an existing dialer, RetroSLIP was written specifically for this environment.
-
-The project also serves as a modern recreation of the classic DOS dial-up networking experience.
-
-## Development
-
-RetroSLIP was developed with assistance from AI.
-
-AI suggestions were used during development, but the code was also manually debugged, tested, modified, and corrected during development.
+The demo shows RetroSLIP running on MS-DOS 6.22 in 86Box with a Hayes-compatible modem, high-speed serial operation, SLIPPER, mTCP, and DOS Internet access.
 
 ## License
 
-Copyright (C) 2026 **Aniruddha Ghosh**
+RetroSLIP is released under the **GNU General Public License v3 (GPLv3)**.
 
-Licensed under the **GNU General Public License v3.0**.
-
-See the `LICENSE` file for details.
-
-## Author
-
-**Aniruddha Ghosh**
-
-GitHub:
-
-https://github.com/AGhosh2020
-
-## Retro computing nostalgia
-
-The project was inspired in part by the author's childhood experience with dial-up Internet around **2005–2007**, and by the desire to recreate dial-up networking using an MS-DOS environment many years later.
-
-Feedback, testing reports, bug reports, and compatibility information are welcome.
+Developed with assistance from AI.

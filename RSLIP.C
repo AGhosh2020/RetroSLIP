@@ -6,13 +6,33 @@
 
 #define PROGRAM_NAME "RetroSLIP"
 #define PROGRAM_SHORT_NAME "RSLIP"
-#define VERSION "v1.1.0"
+#define VERSION "v2.0.0"
 
-#define COM1 0x3F8
-#define COM2 0x2F8
-#define COM3 0x3E8
-#define COM4 0x2E8
+/*
+ * RetroSLIP serial backends:
+ *
+ *   BIOS   - default. Uses DOS BIOS INT 14h serial services and the BIOS
+ *            Data Area (BDA) to discover the COM-port address.
+ *            This is the compatibility-first mode and avoids assuming
+ *            traditional COM1=03F8h, COM2=02F8h, etc.
+ *
+ *   DIRECT - optional expert mode. The user supplies the UART I/O base
+ *            explicitly (/DIRECT=03F8). This preserves high-speed rates
+ *            such as 19200..115200 which standard INT 14h services may not
+ *            provide.
+ *
+ * Direct mode assumes a standard 115200-baud UART reference clock. It is intentionally
+ * explicit because UART clocks and port assignments are machine-dependent.
+ */
 
+#define BACKEND_BIOS   0
+#define BACKEND_DIRECT 1
+
+#define BDA_COM_BASE 0x0000
+#define BIOS_TICKS   0x006C
+#define UART_CLOCK   115200UL
+
+/* UART register offsets, used only by the DIRECT backend. */
 #define DATA (base+0)
 #define IER  (base+1)
 #define FCR  (base+2)
@@ -21,99 +41,368 @@
 #define LSR  (base+5)
 #define MSR  (base+6)
 #define SCR  (base+7)
-#define CLOCK 115200UL
 
-unsigned base;
+/* Standard INT 14h baud-rate codes. */
+#define BAUD_110   0
+#define BAUD_150   1
+#define BAUD_300   2
+#define BAUD_600   3
+#define BAUD_1200  4
+#define BAUD_2400  5
+#define BAUD_4800  6
+#define BAUD_9600  7
+
+#define SERIAL_TIMEOUT_TICKS(sec) ((unsigned)((sec) * 18U))
+
 int port = 1;
 int pulse_dial = 0;
+int backend = BACKEND_BIOS;
+unsigned base = 0;
 
-unsigned long ticks()
+/* Case-insensitive comparison, for compilers without stricmp(). */
+int rslip_strnicmp(const char *a, const char *b, unsigned n)
 {
-    return *(unsigned long far *)MK_FP(0x40,0x6C);
+    unsigned char ca, cb;
+
+    while (n && *a && *b) {
+        ca = (unsigned char)toupper((unsigned char)*a);
+        cb = (unsigned char)toupper((unsigned char)*b);
+        if (ca != cb)
+            return (int)ca - (int)cb;
+        ++a;
+        ++b;
+        --n;
+    }
+
+    if (!n)
+        return 0;
+
+    return (int)(unsigned char)*a - (int)(unsigned char)*b;
+}
+
+int rslip_stricmp(const char *a, const char *b)
+{
+    unsigned char ca, cb;
+
+    while (*a && *b) {
+        ca = (unsigned char)toupper((unsigned char)*a);
+        cb = (unsigned char)toupper((unsigned char)*b);
+        if (ca != cb)
+            return (int)ca - (int)cb;
+        ++a;
+        ++b;
+    }
+
+    return (int)(unsigned char)*a - (int)(unsigned char)*b;
+}
+
+/* Return the low 16 bits of the BIOS timer tick counter. */
+unsigned ticks16(void)
+{
+    return *((unsigned far *)MK_FP(0x40, BIOS_TICKS));
+}
+
+/* Unsigned subtraction deliberately handles 16-bit wrap-around. */
+int elapsed(unsigned start, unsigned timeout_ticks)
+{
+    unsigned now = ticks16();
+    return (unsigned)(now - start) >= timeout_ticks;
+}
+
+/* Read the serial base address recorded by the BIOS in the BDA. */
+unsigned bios_serial_base(int p)
+{
+    if (p < 1 || p > 4)
+        return 0;
+
+    return *((unsigned far *)MK_FP(0x40, BDA_COM_BASE + (p - 1) * 2));
 }
 
 int setport(char *s)
 {
-    if (!strcmp(s,"COM1") || !strcmp(s,"com1") || !strcmp(s,"1")) {
-        base=COM1; 
-        port=1;
-        return 1;
-    }
-    else if (!strcmp(s,"COM2") || !strcmp(s,"com2") || !strcmp(s,"2")) {
-        base=COM2; 
-        port=2;
-        return 1;
-    }
-    else if(!strcmp(s,"COM3") || !strcmp(s,"com3") || !strcmp(s,"3")) {
-        base=COM3; 
-        port=3;
-        return 1;
-    }
-    else if(!strcmp(s,"COM4") || !strcmp(s,"com4") || !strcmp(s,"4")) {
-        base=COM4; 
-        port=4;
-        return 1;
-    }
-    return 0;
-}
+    int p = 0;
 
-int inituart(unsigned long baud)
-{
-    unsigned long d;
-    if (!baud || baud>CLOCK || CLOCK%baud){ 
+    if (!s)
         return 0;
-    }
-    d=CLOCK/baud;
-    if (!d || d>65535UL){ 
+
+    if (rslip_stricmp(s, "COM1") == 0 || rslip_stricmp(s, "1") == 0)
+        p = 1;
+    else if (rslip_stricmp(s, "COM2") == 0 || rslip_stricmp(s, "2") == 0)
+        p = 2;
+    else if (rslip_stricmp(s, "COM3") == 0 || rslip_stricmp(s, "3") == 0)
+        p = 3;
+    else if (rslip_stricmp(s, "COM4") == 0 || rslip_stricmp(s, "4") == 0)
+        p = 4;
+
+    if (!p)
         return 0;
-    }
-    outportb(IER,0);
-    outportb(LCR,0x80);
-    outportb(DATA,(unsigned char)d);
-    outportb(IER,(unsigned char)(d>>8));
-    outportb(LCR,3);                 /* 8N1 */
-    outportb(FCR,0xC7);              /* 16550 FIFO, safe on 8250 */
-    outportb(MCR,0x0B);              /* DTR, RTS, OUT2 */
+
+    port = p;
+    base = bios_serial_base(port);
+    /* A zero BDA address is allowed here because DIRECT mode may override it. */
     return 1;
 }
 
-int uart_exist(void)
+/* Parse a hexadecimal UART base address from /DIRECT=xxxx or /DIRECT:xxxx. */
+int parse_hex_base(const char *s, unsigned *value)
 {
-        /* Modern UART (16450/16550+) */
-        outportb(SCR,0x55);
-        if(inportb(SCR)==0x55){
-          outportb(SCR,0xAA);
-          if(inportb(SCR)==0xAA){
-                return 1;
-          }
-        }
-        /* Old 8250 UART */ 
-        return uart_exists_8250();
+    unsigned long v = 0;
+    int digits = 0;
+    int c;
+
+    if (!s || !*s || !value)
+        return 0;
+
+    if (s[0] == '0' && (s[1] == 'x' || s[1] == 'X'))
+        s += 2;
+
+    while (*s) {
+        c = (unsigned char)*s++;
+        if (c >= '0' && c <= '9')
+            v = (v << 4) + (unsigned)(c - '0');
+        else if (c >= 'A' && c <= 'F')
+            v = (v << 4) + (unsigned)(c - 'A' + 10);
+        else if (c >= 'a' && c <= 'f')
+            v = (v << 4) + (unsigned)(c - 'a' + 10);
+        else
+            return 0;
+
+        digits++;
+        if (v > 0xFFFFUL)
+            return 0;
+    }
+
+    if (!digits || !v)
+        return 0;
+
+    *value = (unsigned)v;
+    return 1;
 }
 
-int uart_exists_8250(void)
+/* Accept /DIRECT=03F8 and /DIRECT:03F8. */
+int parse_direct_option(const char *s, unsigned *address)
+{
+    const char *p;
+
+    if (!s || !address)
+        return 0;
+
+    if (rslip_stricmp(s, "/DIRECT") == 0 ||
+        rslip_stricmp(s, "/UART") == 0)
+        return -1; /* option present, but address missing */
+
+    if (!rslip_strnicmp(s, "/DIRECT=", 8) || !rslip_strnicmp(s, "/DIRECT:", 8)) {
+        p = s + 8;
+        return parse_hex_base(p, address) ? 1 : -1;
+    }
+
+    if (!rslip_strnicmp(s, "/UART=", 6) || !rslip_strnicmp(s, "/UART:", 6)) {
+        p = s + 6;
+        return parse_hex_base(p, address) ? 1 : -1;
+    }
+
+    return 0;
+}
+
+/* BIOS baud-rate encoding. */
+int baud_code(unsigned long baud)
+{
+    if (baud == 110)  return BAUD_110;
+    if (baud == 150)  return BAUD_150;
+    if (baud == 300)  return BAUD_300;
+    if (baud == 600)  return BAUD_600;
+    if (baud == 1200) return BAUD_1200;
+    if (baud == 2400) return BAUD_2400;
+    if (baud == 4800) return BAUD_4800;
+    if (baud == 9600) return BAUD_9600;
+    return -1;
+}
+
+/* 56000 is retained as a convenience alias for the standard 57600 rate. */
+unsigned long normalize_baud(unsigned long baud)
+{
+    if (baud == 56000UL)
+        return 57600UL;
+    return baud;
+}
+
+/* Initialize the selected serial port through BIOS INT 14h. */
+int initserial_bios(unsigned long baud)
+{
+    union REGS r;
+    int code = baud_code(baud);
+
+    if (code < 0)
+        return 0;
+
+    r.h.ah = 0x00;
+    r.h.al = (unsigned char)((code << 5) | 0x03); /* 8N1 */
+    r.x.dx = (unsigned)(port - 1);
+    int86(0x14, &r, &r);
+
+    return 1;
+}
+
+/* Initialize a UART directly. Only used in explicit /DIRECT mode. */
+int initserial_direct(unsigned long baud)
+{
+    unsigned long d;
+
+    if (!baud || baud > UART_CLOCK || UART_CLOCK % baud)
+        return 0;
+
+    d = UART_CLOCK / baud;
+    if (!d || d > 65535UL)
+        return 0;
+
+    outportb(IER, 0);
+    outportb(LCR, 0x80);                 /* divisor latch access */
+    outportb(DATA, (unsigned char)d);
+    outportb(IER, (unsigned char)(d >> 8));
+    outportb(LCR, 0x03);                 /* 8N1 */
+    outportb(FCR, 0xC7);                 /* FIFO enable; harmless on 8250 */
+    outportb(MCR, 0x0B);                 /* DTR, RTS, OUT2 */
+
+    return 1;
+}
+
+int initserial(unsigned long baud)
+{
+    if (backend == BACKEND_DIRECT)
+        return initserial_direct(baud);
+    return initserial_bios(baud);
+}
+
+/* Direct UART probe. Never called by the default BIOS backend. */
+int uart_exists_direct(void)
 {
     unsigned char saved_ier;
-    saved_ier = inportb(IER);
-    outportb(IER,0x00);
-    if(inportb(IER)!=0x00){
-        return 0;
+
+    /* Scratch register test for 16450/16550-style UARTs. */
+    outportb(SCR, 0x55);
+    if (inportb(SCR) == 0x55) {
+        outportb(SCR, 0xAA);
+        if (inportb(SCR) == 0xAA)
+            return 1;
     }
-    outportb(IER, 0x0F);
-    if(inportb(IER)!=0x0F){
+
+    /* Conservative 8250 IER test. */
+    saved_ier = inportb(IER);
+    outportb(IER, 0x00);
+    if (inportb(IER) != 0x00) {
         outportb(IER, saved_ier);
         return 0;
     }
+
+    outportb(IER, 0x0F);
+    if (inportb(IER) != 0x0F) {
+        outportb(IER, saved_ier);
+        return 0;
+    }
+
     outportb(IER, saved_ier);
     return 1;
 }
 
+int serial_status(unsigned char *line_status, unsigned char *modem_status)
+{
+    if (backend == BACKEND_DIRECT) {
+        if (line_status)
+            *line_status = inportb(LSR);
+        if (modem_status)
+            *modem_status = inportb(MSR);
+        return 1;
+    }
+    else {
+        union REGS r;
+
+        r.h.ah = 0x03;
+        r.h.al = 0;
+        r.x.dx = (unsigned)(port - 1);
+        int86(0x14, &r, &r);
+
+        if (line_status)
+            *line_status = r.h.ah;
+        if (modem_status)
+            *modem_status = r.h.al;
+        return 1;
+    }
+}
+
+int serial_rx_ready(void)
+{
+    unsigned char line_status;
+    serial_status(&line_status, 0);
+    return (line_status & 0x01) != 0;
+}
+
+int serial_tx_ready(void)
+{
+    unsigned char line_status;
+    serial_status(&line_status, 0);
+    return (line_status & 0x20) != 0;
+}
+
+int wait_tx_ready(unsigned sec)
+{
+    unsigned start = ticks16();
+
+    while (!elapsed(start, SERIAL_TIMEOUT_TICKS(sec))) {
+        if (serial_tx_ready())
+            return 1;
+    }
+
+    return 0;
+}
+
+int serial_putc(int c, unsigned sec)
+{
+    if (!wait_tx_ready(sec))
+        return 0;
+
+    if (backend == BACKEND_DIRECT) {
+        outportb(DATA, (unsigned char)c);
+        return 1;
+    }
+    else {
+        union REGS r;
+
+        r.h.ah = 0x01;
+        r.h.al = (unsigned char)c;
+        r.x.dx = (unsigned)(port - 1);
+        int86(0x14, &r, &r);
+        return 1;
+    }
+}
+
+int serial_getc(unsigned *value)
+{
+    if (backend == BACKEND_DIRECT) {
+        if (value)
+            *value = (unsigned char)inportb(DATA);
+        return 1;
+    }
+    else {
+        union REGS r;
+
+        r.h.ah = 0x02;
+        r.x.dx = (unsigned)(port - 1);
+        int86(0x14, &r, &r);
+
+        if (value)
+            *value = (unsigned char)r.h.al;
+        return 1;
+    }
+}
+
 void flush(unsigned sec)
 {
-    unsigned long end = ticks() + (unsigned long)sec * 18UL;
-    while((long)(end-ticks())>0L){
-        if (inportb(LSR)&1){
-           (void)inportb(DATA);
+    unsigned start = ticks16();
+
+    while (!elapsed(start, SERIAL_TIMEOUT_TICKS(sec))) {
+        if (serial_rx_ready()) {
+            unsigned c;
+            serial_getc(&c);
         }
     }
 }
@@ -121,148 +410,159 @@ void flush(unsigned sec)
 void putserial(char *s)
 {
     while (*s) {
-        if(!wait_tx_ready(2)) {
-           printf("\nTransmit timeout.\n");
-           return;
+        if (!serial_putc((unsigned char)*s++, 2)) {
+            puts("\nTransmit timeout.");
+            return;
         }
-        outportb(DATA,*s++);      
     }
-   
-}
-
-int wait_tx_ready(unsigned sec)
-{
-        unsigned long end = ticks() + (unsigned long)sec * 10UL;
-        while((long)(end-ticks())>0L){
-                if(inportb(LSR)&0x20){
-                        return 1;
-                }
-        }
-        return 0;
 }
 
 int waitfor(char *want, unsigned sec)
 {
-        char line[128],c;
-        unsigned n=0;
-        unsigned long end=ticks()+(unsigned long)sec*18UL;
-        line[0]=0;
-        while ((long)(end-ticks())>0L) {
-            if (inportb(LSR)&1) {
-                c=(char)inportb(DATA);
-                putchar(c);
-                if (c=='\r' || c=='\n') {
-                    if (n) {
-                        line[n]=0;
-                        if (strstr(line,want)){ 
-                          return 1;
-                        }
-                        if (strstr(line,"BUSY") || strstr(line,"NO CARRIER") ||
-                            strstr(line,"NO ANSWER") || strstr(line,"ERROR")){ 
-                            return -1;
-                        }
-                        n=0; 
-                        line[0]=0;
-                    }
+    char line[128];
+    unsigned n = 0;
+    unsigned start = ticks16();
+
+    line[0] = 0;
+
+    while (!elapsed(start, SERIAL_TIMEOUT_TICKS(sec))) {
+        if (serial_rx_ready()) {
+            unsigned value;
+            char c;
+
+            serial_getc(&value);
+            c = (char)value;
+            putchar(c);
+
+            if (c == '\r' || c == '\n') {
+                if (n) {
+                    line[n] = 0;
+
+                    if (strstr(line, want))
+                        return 1;
+
+                    if (strstr(line, "BUSY") ||
+                        strstr(line, "NO CARRIER") ||
+                        strstr(line, "NO ANSWER") ||
+                        strstr(line, "ERROR"))
+                        return -1;
+
+                    n = 0;
+                    line[0] = 0;
                 }
-                else if(n<127) { 
-                  line[n++]=(char)toupper((unsigned char)c);
-                }   
-                
+            }
+            else if (n < 127) {
+                line[n++] = (char)toupper((unsigned char)c);
             }
         }
-        return 0;
+    }
+
+    return 0;
 }
 
 int get_response(char *buf, int maxlen, unsigned sec)
 {
-        int i = 0;
-        unsigned long end = ticks() + (unsigned long)sec*18UL;
-        while((long)(end-ticks())>0L){
-               if(inportb(LSR) & 1){
-                  
-                  char c = inportb(DATA);
-                  if(c=='\r'){
-                        continue;
-                  }
-                  if(c=='\n'){
-                        if(i)
-                        {
-                            break;
-                        }
-                        continue;
-                  }
-                  if(i<maxlen-1){
-                        buf[i++] = c;
-                  }
-                
-               }
-               
-        }
-        buf[i]='\0';
-        return i;
+    int i = 0;
+    unsigned start = ticks16();
 
+    if (maxlen <= 0)
+        return 0;
+
+    while (!elapsed(start, SERIAL_TIMEOUT_TICKS(sec))) {
+        if (serial_rx_ready()) {
+            unsigned value;
+            char c;
+
+            serial_getc(&value);
+            c = (char)value;
+
+            if (c == '\r')
+                continue;
+
+            if (c == '\n') {
+                if (i)
+                    break;
+                continue;
+            }
+
+            if (i < maxlen - 1)
+                buf[i++] = c;
+        }
+    }
+
+    buf[i] = '\0';
+    return i;
 }
 
-int hangup(unsigned long baud) 
+int hangup(unsigned long baud)
 {
-   char resp[40];
-   if(baud!=0 && !inituart(baud)){
-        printf("Unable to initialize UART.\n");
+    char resp[40];
+
+    if (baud != 0 && !initserial(baud)) {
+        puts("Unable to initialize the serial port.");
         return 0;
-   }
-   printf("\nHanging up modem...\n"); 
-   flush(2);
-   delay(1000); /* Guard time before */
-   putserial("+++");
-   delay(1000); /* Guard Time after */
-   flush(2);
-   
-   putserial("ATH\r");
-   
-   if(get_response(resp,sizeof(resp),5)){
-        if(!strcmp(resp, "ATH")){
-           if(!get_response(resp,sizeof(resp),5)){
-             printf("Carrier dropped before modem returned a result.\n"); 
-             printf("The modem may have hung up successfully.\n");
-             return 1;
-           }
-        }               
-        if(!strcmp(resp,"OK")){
-            printf("%s\n", resp);
-            printf("Modem hung up sucessfully.\n");
+    }
+
+    puts("\nHanging up modem...");
+    flush(2);
+    delay(1000);
+    putserial("+++");
+    delay(1000);
+    if(!get_response(resp, sizeof(resp),5)) {
+          puts("No response after +++.");
+          puts("Modem did not enter command mode.");
+          return 0;
+    }
+    if(rslip_stricmp(resp, "OK") != 0) {
+        puts(resp);
+        puts("Modem did not enter command mode.");
+        return 0;
+    }
+
+    putserial("ATH\r");
+
+    if (get_response(resp, sizeof(resp), 5)) {
+        if (!rslip_stricmp(resp, "ATH")) {
+            if (!get_response(resp, sizeof(resp), 5)) {
+                puts("Carrier dropped before modem returned a result.");
+                puts("The modem may have hung up successfully.");
+                return 1;
+            }
+        }
+
+        if (!rslip_stricmp(resp, "OK")) {
+            puts(resp);
+            puts("Modem hung up successfully.");
             return 1;
         }
-        if(!strcmp(resp, "NO CARRIER")){
-           printf("%s\n", resp);
-           printf("Connection terminated successfully.\n"); 
-           return 1;
+
+        if (!rslip_stricmp(resp, "NO CARRIER")) {
+            puts(resp);
+            puts("Connection terminated successfully.");
+            return 1;
         }
-        if(!strcmp(resp, "ERROR")){
-            printf("%s\n", resp);
-            printf("Hang up Failed.\n");
-            printf("Possible causes:\n");
-            printf("Modem not in command mode.\n");
-            printf("- Carrier already lost.\n");
-            printf("- Modem is not responding.\n");           
+
+        if (!rslip_stricmp(resp, "ERROR")) {
+            puts(resp);
+            puts("Hang up failed.");
+            puts("Possible causes:");
+            puts("- Modem not in command mode.");
+            puts("- Carrier already lost.");
+            puts("- Modem is not responding.");
             return 0;
         }
-        printf("%s\n", resp);
-        printf("Unexcepted modem response.\n");
+
+        puts(resp);
+        puts("Unexpected modem response.");
         return 0;
-   }
-}
-/* 56000 isn't a standard PC UART baud rate; map it to 57600 */
-unsigned long normalize_baud(unsigned long baud)
-{
-    if (baud == 56000) {
-        printf("56000 bps requested; using 57600 bps (nearest supported UART rate).\n");
-        return 57600;
     }
-    return baud;
+
+    puts("No response after +++.");
+    puts("Modem did not enter command mode.");
+    puts("Hangup failed.");
+    return 0;
 }
 
-#define IST_OFFSET_MINUTES 330
 void print_build_time(void)
 {
     char month_text[4];
@@ -277,20 +577,22 @@ void print_build_time(void)
         "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
     };
 
-    /* __DATE__ and __TIME__ are the compiler's local (IST) build time. */
     sscanf(__DATE__, "%3s %d %d", month_text, &day, &year);
     sscanf(__TIME__, "%d:%d:%d", &hour, &minute, &second);
+
     ist_hour = hour;
     ist_minute = minute;
 
     month = 0;
-    while (month < 12 && strcmp(month_text, months[month]) != 0) {
+    while (month < 12 && strcmp(month_text, months[month]) != 0)
         month++;
-    }
-    month++; /* 1-12 */
 
-    /* Convert IST (UTC+05:30) to UTC. */
-    utc_total = hour * 60 + minute - IST_OFFSET_MINUTES;
+    if (month >= 12)
+        month = 0;
+    else
+        month++;
+
+    utc_total = hour * 60 + minute - 330;
     utc_day = day;
     utc_month = month;
     utc_year = year;
@@ -308,17 +610,14 @@ void print_build_time(void)
 
             dim = 31;
             if (utc_month == 4 || utc_month == 6 ||
-                utc_month == 9 || utc_month == 11) {
+                utc_month == 9 || utc_month == 11)
                 dim = 30;
-            }
             else if (utc_month == 2) {
                 if ((utc_year % 4 == 0 && utc_year % 100 != 0) ||
-                    (utc_year % 400 == 0)) {
+                    (utc_year % 400 == 0))
                     dim = 29;
-                }
-                else {
+                else
                     dim = 28;
-                }
             }
             utc_day = dim;
         }
@@ -337,284 +636,353 @@ void print_build_time(void)
 
 void pause_screen(void)
 {
-   printf("\n-- More -- Press any key...\n");
-   getch();
-   printf("\n");
+    puts("\n-- More -- Press any key...");
+    getch();
+    puts("");
 }
 
-void usage()
+void usage(void)
 {
-    printf("Usage:\n");
-    printf("  %s COM1|COM2|COM3|COM4|1|2|3|4 baud phone [user] [password] [OPTION]\n",
-              PROGRAM_SHORT_NAME);
-    printf("  %s COM1|COM2|COM3|COM4|1|2|3|4 /H\n", PROGRAM_SHORT_NAME);
-    printf("  %s COM1|COM2|COM3|COM4|1|2|3|4 /HANGUP\n", PROGRAM_SHORT_NAME);
-    printf("  %s COM1|COM2|COM3|COM4|1|2|3|4 baud /H\n", PROGRAM_SHORT_NAME);
-    printf("  %s COM1|COM2|COM3|COM4|1|2|3|4 baud /HANGUP\n\n", PROGRAM_SHORT_NAME);
-    
-    pause_screen();
-    
-    printf("Options:\n");
-    printf("  /TONE       Tone dialing (ATDT, default)\n");
-    printf("  /PULSE      Pulse dialing (ATDP)\n");
-    printf("  /H          Hang up / disconnect the modem\n");
-    printf("  /HANGUP     Hang up / disconnect the modem\n");
-    printf("  All options are case-insensitive.\n\n");
-
-    pause_screen(); 
-
-    printf("Arguments:\n");
-    printf("  COMx        Serial port (COM1-COM4)\n");
-    printf("  baud        Baud rate (300-115200; 56000 maps to 57600)\n");
-    printf("  phone       Telephone number to dial\n");
-    printf("  user        Login username (optional)\n");
-    printf("  password    Login password (optional)\n\n");
+    puts("Usage:");
+    puts("  RSLIP COMx baud phone [user] [password] [OPTION]");
+    puts("  RSLIP COMx /H or /HANGUP");
+    puts("");
 
     pause_screen();
 
-    printf("Examples:\n");
-    printf("  %s COM1 2400 5551234\n", PROGRAM_SHORT_NAME);
-    printf("  %s 1 2400 5551234\n", PROGRAM_SHORT_NAME);
-    printf("  %s COM2 9600 5551234 user password\n", PROGRAM_SHORT_NAME);
-    printf("  %s 2 9600 5551234 user password\n", PROGRAM_SHORT_NAME);
-    printf("  %s COM3 28800 18005551234 /TONE\n", PROGRAM_SHORT_NAME);
-    printf("  %s 3 28800 18005551234 /PULSE\n", PROGRAM_SHORT_NAME);
-    printf("  %s COM2 /H\n", PROGRAM_SHORT_NAME);  
-    printf("  %s COM2 /HANGUP\n", PROGRAM_SHORT_NAME); 
-    printf("  %s 2 /H\n", PROGRAM_SHORT_NAME); 
-    printf("  %s 2 /HANGUP\n", PROGRAM_SHORT_NAME);  
-    printf("  %s COM2 56000 /H\n", PROGRAM_SHORT_NAME);
-    printf("  %s 2 56000 /HANGUP\n\n", PROGRAM_SHORT_NAME);
-    
-    pause_screen(); 
-    
-    printf("WARNING:\n");
-    printf(" Do not use a COM port used by a serial mouse\n");
-    printf(" or another serial device, such as a serial printer,\n");
-    printf(" serial terminal or other serial peripheral.\n");
-    printf(" Doing so may cause device malfunction or strange behavior.\n\n");
+    puts("Backends:");
+    puts("  BIOS        Default. BIOS INT 14h serial I/O.");
+    puts("              Serial address comes from the BIOS Data Area (BDA).");
+    puts("  /DIRECT=xx  Expert UART mode; xx is the explicit");
+    puts("              hexadecimal I/O base supplied by the user.");
+    puts("  /UART=xx    Alias for /DIRECT=xx.");
+    puts("");
+    puts("  BIOS mode supports standard BIOS rates through 9600 bps.");
+    puts("  DIRECT mode supports high-speed UART rates.");
+    puts("              Direct mode uses 115200-baud reference divisors.");
+    puts("  DIRECT mode does NOT assume a COM-port address; you must supply it.");
 
-    printf("Notes:\n");
-    printf(" 56000 bps is accepted and internally uses the standard UART rate of 57600 bps.\n");
-    printf(" /TONE and /PULSE select the modem dialing method.\n");
-    printf(" /H and /HANGUP hang up an active modem connection.\n");
-    printf(" Baud rate is optional for /H and /HANGUP.\n");
-    printf(" When omitted, the current UART baud rate is used.\n");
-    printf(" For normal dialing, the baud rate is required.\n\n");
-    
-    printf(" If CTRL+ALT+DEL is pressed while a modem connection is active\n");
-    printf(" the modem may remain connected. Run /H or /HANGUP before.\n");
-    printf(" reconnecting. In most cases this will successfully disconnect\n");
-    printf(" the modem allow you to reconnect normally. If it does not, \n");
-    printf(" a hard reset may be required.\n\n");
+    pause_screen();
 
+    puts("Options:");
+    puts("  /TONE        Tone dialing (ATDT, default)");
+    puts("  /PULSE       Pulse dialing (ATDP)");
+    puts("  /H           Hang up / disconnect the modem");
+    puts("  /HANGUP      Alias for /H");
+    puts("  /DIRECT=xx   Direct UART access at hexadecimal base xx");
+    puts("  /UART=xx     Same as /DIRECT=xx");
+    puts("  Options are case-insensitive.");
+
+    pause_screen();
+
+    puts("Arguments:");
+    puts("  COMx         Serial port number used by BIOS/diagnostics");
+    puts("  baud         BIOS: 110-9600; DIRECT: rates to 115200");
+    puts("  phone        Telephone number to dial");
+    puts("  user         Login username (optional)");
+    puts("  password     Login password (optional)");
+
+    pause_screen();
+
+    puts("Examples:");
+    puts("  RSLIP COM1 2400 5551234");
+    puts("  RSLIP COM2 9600 5551234 user password");
+    puts("  RSLIP COM2 9600 5551234 /TONE");
+    puts("  RSLIP COM3 9600 5551234 /PULSE");
+    puts("  RSLIP COM2 /H");
+    puts("  RSLIP COM2 /HANGUP");
+    puts("");
+    puts("High-speed DIRECT examples:");
+    puts("  RSLIP COM1 57600 5551234 /DIRECT=03F8");
+    puts("  RSLIP COM1 115200 5551234 /DIRECT=03F8");
+    puts("  RSLIP COM2 38400 5551234 /DIRECT=02F8");
+    puts("  RSLIP COM1 115200 5551234 /UART=0x3F8");
+
+    pause_screen();
+
+    puts("Important:");
+    puts("  BIOS mode does not assume the traditional COM addresses.");
+    puts("  The address is read from the BIOS Data Area (BDA).");
+    puts("  In DIRECT mode, the address is explicitly supplied by the user.");
+    puts("  DIRECT mode assumes a 115200-baud UART reference clock.");
+    puts("  Unusual UART clocks may need different divisors.");
+    puts("  Do not use a COM port used by a serial mouse, printer,");
+    puts("  terminal, or other serial device.");
+    puts("");
+
+    puts("Notes:");
+    puts("  BIOS mode is recommended for compatibility, especially");
+    puts("  on unusual DOS machines.");
+    puts("  DIRECT mode is for high-speed UARTs and users who know");
+    puts("  the hardware address.");
+    puts("  56000 bps is accepted as an alias for 57600 bps.");
+    puts("  /TONE and /PULSE select the modem dialing method.");
+    puts("  /H and /HANGUP hang up an active modem connection.");
+    puts("  If CTRL+ALT+DEL is pressed while connected, run /H");
+    puts("  before reconnecting if necessary.");
 }
 
-
-main(int argc, char *argv[])
-{                                                     
+int main(int argc, char *argv[])
+{
     int r;
     int argi;
     int positional = 0;
+    int direct_seen = 0;
+    int direct_result;
+    unsigned direct_base = 0;
     unsigned long baud;
-    char *phone,*user=0,*pass=0;
-    
-    printf("\n%s %s\n", PROGRAM_NAME, VERSION);                              
-    printf("Hayes-Compatible SLIP Dialer for DOS\n");
-    printf("Copyright (C) 2026 Aniruddha Ghosh\n");
-    printf("GitHub: https://github.com/AGhosh2020\n");    
-    printf("Licensed under the GNU GPL v3\n");
-    printf("Developed with assistance from AI.\n");
+    char *phone = 0;
+    char *user = 0;
+    char *pass = 0;
+
+    printf("\n%s %s\n", PROGRAM_NAME, VERSION);
+    puts("Hayes-Compatible SLIP Dialer for DOS");
+    puts("Copyright (C) 2026 Aniruddha Ghosh");
+    printf("GitHub: %s\n", "https://github.com/AGhosh2020");
+    puts("Licensed under the GNU GPL v3");
+    puts("Developed with assistance from AI.");
     print_build_time();
 
-
-
-    /* Hang-up mode. Baud is optional. */
-    if(argc==3) {
-         if(!strcmp(argv[2], "/H") ||
-            !strcmp(argv[2], "/h") ||
-            !strcmp(argv[2], "/HANGUP") ||
-            !strcmp(argv[2], "/hangup")) {
-                
-                if(!setport(argv[1])){
-                        usage();
-                        return 1;
-                }
-                if(!uart_exist()){
-                        printf("No UART detected at COM%d (0x%X).\n",port,base);
-                        return 1;
-                }
-                /* baud == 0 means keep the UART's existing configuration. */
-                return hangup(0);
-
-            }
+    /* A COM selector is always required. BIOS uses it to select INT 14h port. */
+    if (argc < 2) {
+        usage();
+        return 1;
     }
 
-    if(argc==4) {
-         if(!strcmp(argv[3], "/H") ||
-            !strcmp(argv[3], "/h") ||
-            !strcmp(argv[3], "/HANGUP") ||
-            !strcmp(argv[3], "/hangup")) {
-                
-                if(!setport(argv[1])){
-                        usage();
-                        return 1;
-                }
-                if(!uart_exist()){
-                        printf("No UART detected at COM%d (0x%X).\n",port,base);
-                        return 1;
-                }
-                baud = normalize_baud(atol(argv[2]));
-                return hangup(0);
-
-            }
+    if (!setport(argv[1])) {
+        printf("Invalid or unavailable serial port: %s\n", argv[1]);
+        return 1;
     }
 
+    /* Parse backend and dialing options first. */
+    for (argi = 2; argi < argc; argi++) {
+        direct_result = parse_direct_option(argv[argi], &direct_base);
+        if (direct_result != 0) {
+            if (direct_result < 0) {
+                printf("Invalid DIRECT/UART option: %s\n", argv[argi]);
+                puts("Use /DIRECT=03F8 (or /UART=03F8), with a hexadecimal I/O base.");
+                return 1;
+            }
+            direct_seen = 1;
+        }
+        else if (!rslip_stricmp(argv[argi], "/BIOS")) {
+            if (direct_seen) {
+                puts("/BIOS and /DIRECT cannot be used together.");
+                return 1;
+            }
+            backend = BACKEND_BIOS;
+        }
+        else if (!rslip_stricmp(argv[argi], "/PULSE")) {
+            pulse_dial = 1;
+        }
+        else if (!rslip_stricmp(argv[argi], "/TONE")) {
+            pulse_dial = 0;
+        }
+    }
 
-    /* Normal connect */
-    if(argc<4 || argc>6 || !setport(argv[1])) {
+    if (direct_seen) {
+        backend = BACKEND_DIRECT;
+        base = direct_base;
+    }
+    else if (base == 0) {
+        puts("The BIOS reports no I/O address for this COM port.");
+        puts("For unusual hardware, use DIRECT mode with");
+        puts("an explicit /DIRECT=xxxx address.");
+        return 1;
+    }
+
+    /* Hang-up mode: only COMx and /H or /HANGUP are accepted. */
+    if (argc == 3) {
+        if (!rslip_stricmp(argv[2], "/H") ||
+            !rslip_stricmp(argv[2], "/HANGUP")) {
+            /* Hang-up always uses the BIOS serial interface.  The user does
+             * not need to specify the connection baud rate. */
+            backend = BACKEND_BIOS;
+            base = bios_serial_base(port);
+
+            if (base == 0) {
+                puts("The BIOS reports no I/O address for this COM port.");
+                return 1;
+            }
+
+            printf("COM%d: BIOS address 0x%X\n", port, base);
+            return hangup(0);
+        }
+    }
+
+    /* Normal connect: COMx baud phone [user] [password] [options]. */
+    if (argc < 4 || argc > 7) {
         usage();
         return 1;
     }
 
     baud = normalize_baud(atol(argv[2]));
 
-    /* Parse optional dialing mode and postitional arguments.
-       /TONE is the default and uses ATDT. /PULSE use ATDP. */
-
-    for(argi=3;argi<argc;argi++) {
-        if(!strcmp(argv[argi], "/PULSE") || !strcmp(argv[argi], "/pulse")) {
-           pulse_dial=1;
-        
+    /* Validate the selected backend's baud range. */
+    if (backend == BACKEND_BIOS) {
+        if (baud_code(baud) < 0) {
+            printf("Unsupported BIOS baud rate: %lu bps.\n", baud);
+            puts("Use 110, 150, 300, 600, 1200, 2400, 4800 or 9600.");
+            puts("For higher rates, use /DIRECT=xxxx with");
+        puts("an explicit UART base address.");
+            return 1;
         }
-        else if(!strcmp(argv[argi], "/TONE") || !strcmp(argv[argi], "/tone")) {
-           pulse_dial=0;
+    }
+    else {
+        if (!baud || baud > UART_CLOCK || UART_CLOCK % baud) {
+            printf("Unsupported DIRECT baud rate: %lu bps.\n", baud);
+            puts("Use a rate with an exact 115200-baud reference divisor, e.g.:");
+            puts("    300, 600, 1200, 2400, 4800, 9600, 14400,");
+            puts("    19200, 28800, 38400, 57600, 115200.");
+            return 1;
+        }
+    }
+
+    /* Parse phone/user/password and options. */
+    for (argi = 3; argi < argc; argi++) {
+        if (!rslip_stricmp(argv[argi], "/PULSE")) {
+            pulse_dial = 1;
+        }
+        else if (!rslip_stricmp(argv[argi], "/TONE")) {
+            pulse_dial = 0;
+        }
+        else if (parse_direct_option(argv[argi], &direct_base) != 0 ||
+                 !rslip_stricmp(argv[argi], "/BIOS")) {
+            /* Already handled during the first option pass. */
         }
         else {
-                if(positional == 0) {
-                        phone = argv[argi];
-                }
-                else if (positional == 1) {
-                        user = argv[argi];
-                }
-                else if (positional == 2) {
-                        pass = argv[argi];
-                }
-                else {
-                        usage();
-                        return 1;
-                }
-                positional++;        
-
+            if (positional == 0)
+                phone = argv[argi];
+            else if (positional == 1)
+                user = argv[argi];
+            else if (positional == 2)
+                pass = argv[argi];
+            else {
+                usage();
+                return 1;
+            }
+            positional++;
         }
-
     }
-    if(!phone ||  !*phone) {
+
+    if (!phone || !*phone) {
         usage();
         return 1;
     }
-    if (user && !*user) { 
-        user=0;      /* allows \"\" as username placeholder */
-    }
-    
-    printf("COM%d: (0x%X) %lu bps, 8N1\n",port,base,baud);
-    printf("Dial mode : %s (%s)\n\n",     
-            pulse_dial ? "PULSE" : "TONE",
-            pulse_dial ? "ATDP"  : "ATDT");
 
-    /* Verify UART exist */
-    if(!uart_exist()){
-        printf("No UART detected at COM%d (0x%X).\n",port,base);
-        return 1;
+    if (user && !*user)
+        user = 0;
+
+    if (backend == BACKEND_DIRECT) {
+        if (!direct_seen) {
+            puts("DIRECT mode requires an explicit UART base address.");
+            puts("Example: /DIRECT=03F8");
+            return 1;
+        }
+
+        printf("COM%d: DIRECT UART base 0x%X, %lu bps, 8N1\n",
+               port, base, baud);
+
+        if (!uart_exists_direct()) {
+            printf("No UART detected at I/O base 0x%X.\n", base);
+            return 1;
+        }
     }
-    
-    /* Initialize UART */
-    if (!inituart(baud)) {
-        printf("Unsupported baud rate: %lu bps.\n",baud); 
-        printf("Use a standard UART baud rate (300-115200), e.g.:\n");
-        printf("    300, 1200, 2400, 4800, 9600,\n");
-        printf("    19200, 28800, 38400, 56000, 57600,\n");
-        printf("    115200.\n");
+    else {
+        printf("COM%d: BIOS address 0x%X, %lu bps, 8N1\n",
+               port, base, baud);
+    }
+
+    printf("Serial backend: %s\n",
+           backend == BACKEND_DIRECT ? "DIRECT UART" : "BIOS INT 14h");
+    printf("Dial mode : %s (%s)\n\n",
+           pulse_dial ? "PULSE" : "TONE",
+           pulse_dial ? "ATDP" : "ATDT");
+
+    if (!initserial(baud)) {
+        puts("Unable to initialize the serial port.");
+        if (backend == BACKEND_DIRECT)
+            puts("DIRECT mode assumes a 115200-baud UART clock.");
+            puts("Verify the hardware clock if the rate is incorrect.");
         return 1;
     }
 
     flush(2);
 
-    /* Check if modem responds */
-    printf(">> AT\n");
+    puts(">> AT");
     putserial("AT\r");
-
     r = waitfor("OK", 5);
 
-    if(r!=1){
-       printf("\nNo response to AT command.\n"); 
-       printf("\nWARNING:\n");
-       printf("Make sure this COM port is connected to a modem.\n");
-       printf("Do NOT select a COM port used by a serial device,\n");
-       printf("such as a serial mouse or another serial peripheral.\n");
-       printf("Doing so may cause device malfunction or strange behavior.\n\n");
-       
-       printf("Possible causes:\n");
-       printf("- Wrong COM port.\n");
-       printf("- Device is not a Hayes-compatible modem.\n");
-       printf("- Modem is already connected (data mode).\n");
-       printf("- Another program or driver is using the COM port.\n");
-       return 2;
+    if (r != 1) {
+        puts("\nNo response to AT command.");
+        puts("\nWARNING:");
+        puts("Make sure this COM port is connected to a modem.");
+        puts("Do NOT select a COM port used by a serial mouse or another serial peripheral.");
+        puts("Possible causes:");
+        puts("- Wrong COM port or UART base address.");
+        puts("- Device is not a Hayes-compatible modem.");
+        puts("- Modem is already connected (data mode).");
+        puts("- Another program or driver is using the COM port.");
+        return 2;
     }
 
-    /* Reset modem */
-    printf(">> ATZ\n"); 
+    puts(">> ATZ");
     putserial("ATZ\r");
-    r=waitfor("OK",10);
-    if (r!=1) { 
-       printf("\nTimed out waiting for OK after ATZ.\n");
-       return 3; 
+    r = waitfor("OK", 10);
+
+    if (r != 1) {
+        puts("\nTimed out waiting for OK after ATZ.");
+        return 3;
     }
 
-    /* Dial */
-    if(pulse_dial) {
-        printf(">> ATDP%s\n",phone);
+    if (pulse_dial) {
+        printf(">> ATDP%s\n", phone);
         putserial("ATDP");
     }
     else {
-         printf(">> ATDT%s\n",phone);
-         putserial("ATDT"); 
-    
-    } 
-    putserial(phone); 
+        printf(">> ATDT%s\n", phone);
+        putserial("ATDT");
+    }
+
+    putserial(phone);
     putserial("\r");
-    r=waitfor("CONNECT",60);
-    if (r!=1) { 
-       printf("\nFailed to establish SLIP connection.\n");  
-       return 4;
+
+    r = waitfor("CONNECT", 60);
+    if (r != 1) {
+        puts("\nFailed to establish SLIP connection.");
+        return 4;
     }
 
     if (user) {
-        printf("\nWaiting for login prompt...\n");
-        r=waitfor("LOGIN:",15);
-        if (!r) r=waitfor("USERNAME:",15);
-        if (r==1) { 
-          putserial(user); 
-          putserial("\r"); 
-          printf("\nUsername sent.\n"); 
+        puts("\nWaiting for login prompt...");
+        r = waitfor("LOGIN:", 15);
+        if (!r)
+            r = waitfor("USERNAME:", 15);
+
+        if (r == 1) {
+            putserial(user);
+            putserial("\r");
+            puts("\nUsername sent.");
         }
         else {
-          printf("\nNo login prompt; username was not sent.\n");
+            puts("\nNo login prompt; username was not sent.");
         }
     }
+
     if (pass) {
-        printf("\nWaiting for password prompt...\n");
-        r=waitfor("PASSWORD:",15);
-        if (r==1) { 
-          putserial(pass); 
-          putserial("\r"); 
-          printf("\nPassword sent.\n"); 
+        puts("\nWaiting for password prompt...");
+        r = waitfor("PASSWORD:", 15);
+
+        if (r == 1) {
+            putserial(pass);
+            putserial("\r");
+            puts("\nPassword sent.");
         }
         else {
-          printf("\nNo password prompt; password was not sent.\n");
+            puts("\nNo password prompt; password was not sent.");
         }
     }
-    printf("SLIP link established.\nCOM%d left open for the SLIP driver.\n",port);
+
+    printf("SLIP link established.\nCOM%d left open for the SLIP driver.\n", port);
     return 0;
 }
-     
