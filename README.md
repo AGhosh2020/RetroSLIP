@@ -678,7 +678,7 @@ The screenshots are grouped by the folders from the supplied archive. The main s
 
 </details>
 
-### Normal PC Screenshot such as 486 In this case 486
+### Intel 486 / MS-DOS 6.22
 
 <details>
 <summary>Show all screenshots</summary>
@@ -751,11 +751,3 @@ The screenshots are grouped by the folders from the supplied archive. The main s
 
 </details>
 
-### Root
-
-<details>
-<summary>Show all screenshots</summary>
-
-![rslip-current-version.png](docs/screenshots/archive/rslip-current-version.png)
-
-</details>
