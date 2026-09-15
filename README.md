@@ -411,3 +411,351 @@ The demo shows RetroSLIP running on MS-DOS 6.22 in 86Box with a Hayes-compatible
 RetroSLIP is released under the **GNU General Public License v3 (GPLv3)**.
 
 Developed with assistance from AI.
+
+## Complete Screenshot Archive
+
+The complete screenshot archive below preserves **all screenshots supplied for the v2.0.0 compatibility and development documentation**.
+
+**Total archived screenshots: 149**
+
+The screenshots are grouped by the folders from the supplied archive. The main sections above use selected screenshots for readability; this archive keeps the complete collection available in the repository.
+
+### Amstrad PC 2086
+
+<details>
+<summary>Show all screenshots</summary>
+
+![Amstrad PC 2086/86Box_1yAHgOwI3T.png](docs/screenshots/archive/Amstrad%20PC%202086/86Box_1yAHgOwI3T.png)
+
+![Amstrad PC 2086/86Box_3GZvJwFZya.png](docs/screenshots/archive/Amstrad%20PC%202086/86Box_3GZvJwFZya.png)
+
+![Amstrad PC 2086/86Box_6OyfQYkmBl.png](docs/screenshots/archive/Amstrad%20PC%202086/86Box_6OyfQYkmBl.png)
+
+![Amstrad PC 2086/86Box_At8LbqfYo6.png](docs/screenshots/archive/Amstrad%20PC%202086/86Box_At8LbqfYo6.png)
+
+![Amstrad PC 2086/86Box_BkqZM2Q5CA.png](docs/screenshots/archive/Amstrad%20PC%202086/86Box_BkqZM2Q5CA.png)
+
+![Amstrad PC 2086/86Box_FRlhSxnOCS.png](docs/screenshots/archive/Amstrad%20PC%202086/86Box_FRlhSxnOCS.png)
+
+![Amstrad PC 2086/86Box_FyPrtOzVmw.png](docs/screenshots/archive/Amstrad%20PC%202086/86Box_FyPrtOzVmw.png)
+
+![Amstrad PC 2086/86Box_GuCDupW7Vb.png](docs/screenshots/archive/Amstrad%20PC%202086/86Box_GuCDupW7Vb.png)
+
+![Amstrad PC 2086/86Box_KUMvXArICC.png](docs/screenshots/archive/Amstrad%20PC%202086/86Box_KUMvXArICC.png)
+
+![Amstrad PC 2086/86Box_LfEG2Exet2.png](docs/screenshots/archive/Amstrad%20PC%202086/86Box_LfEG2Exet2.png)
+
+![Amstrad PC 2086/86Box_Lzzl9iCBYS.png](docs/screenshots/archive/Amstrad%20PC%202086/86Box_Lzzl9iCBYS.png)
+
+![Amstrad PC 2086/86Box_NL7y2rRb7W.png](docs/screenshots/archive/Amstrad%20PC%202086/86Box_NL7y2rRb7W.png)
+
+![Amstrad PC 2086/86Box_PUO7rGXUyP.png](docs/screenshots/archive/Amstrad%20PC%202086/86Box_PUO7rGXUyP.png)
+
+![Amstrad PC 2086/86Box_UK7UV2wdJ2.png](docs/screenshots/archive/Amstrad%20PC%202086/86Box_UK7UV2wdJ2.png)
+
+![Amstrad PC 2086/86Box_a7axMh3YZD.png](docs/screenshots/archive/Amstrad%20PC%202086/86Box_a7axMh3YZD.png)
+
+![Amstrad PC 2086/86Box_co3MBcVVL7.png](docs/screenshots/archive/Amstrad%20PC%202086/86Box_co3MBcVVL7.png)
+
+![Amstrad PC 2086/86Box_dQJ0RIA1kQ.png](docs/screenshots/archive/Amstrad%20PC%202086/86Box_dQJ0RIA1kQ.png)
+
+![Amstrad PC 2086/86Box_daMSN9lskU.png](docs/screenshots/archive/Amstrad%20PC%202086/86Box_daMSN9lskU.png)
+
+![Amstrad PC 2086/86Box_gFO3mFWrXE.png](docs/screenshots/archive/Amstrad%20PC%202086/86Box_gFO3mFWrXE.png)
+
+![Amstrad PC 2086/86Box_nXaK1FMgxA.png](docs/screenshots/archive/Amstrad%20PC%202086/86Box_nXaK1FMgxA.png)
+
+![Amstrad PC 2086/86Box_nfaZEJKck4.png](docs/screenshots/archive/Amstrad%20PC%202086/86Box_nfaZEJKck4.png)
+
+![Amstrad PC 2086/86Box_qkbm7TnbuV.png](docs/screenshots/archive/Amstrad%20PC%202086/86Box_qkbm7TnbuV.png)
+
+![Amstrad PC 2086/86Box_skS4wMpD3h.png](docs/screenshots/archive/Amstrad%20PC%202086/86Box_skS4wMpD3h.png)
+
+![Amstrad PC 2086/86Box_sxTknjia9h.png](docs/screenshots/archive/Amstrad%20PC%202086/86Box_sxTknjia9h.png)
+
+</details>
+
+### IBM PC AT Model 5170
+
+<details>
+<summary>Show all screenshots</summary>
+
+![IBM PC AT Model 5170/86Box_3NJ0MLLXbr.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_3NJ0MLLXbr.png)
+
+![IBM PC AT Model 5170/86Box_4jy1ITptHN.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_4jy1ITptHN.png)
+
+![IBM PC AT Model 5170/86Box_BSnLoBR4Mw.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_BSnLoBR4Mw.png)
+
+![IBM PC AT Model 5170/86Box_CsuiI99K9C.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_CsuiI99K9C.png)
+
+![IBM PC AT Model 5170/86Box_DHQN1E8Jro.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_DHQN1E8Jro.png)
+
+![IBM PC AT Model 5170/86Box_FAUOWCTQZd.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_FAUOWCTQZd.png)
+
+![IBM PC AT Model 5170/86Box_G7JCpD6MQE.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_G7JCpD6MQE.png)
+
+![IBM PC AT Model 5170/86Box_H5nuYj3V8t.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_H5nuYj3V8t.png)
+
+![IBM PC AT Model 5170/86Box_HUJ2KfS3LR.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_HUJ2KfS3LR.png)
+
+![IBM PC AT Model 5170/86Box_Jd2ZdCl4VT.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_Jd2ZdCl4VT.png)
+
+![IBM PC AT Model 5170/86Box_LShZhOfR1E.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_LShZhOfR1E.png)
+
+![IBM PC AT Model 5170/86Box_LXeAjqfc23.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_LXeAjqfc23.png)
+
+![IBM PC AT Model 5170/86Box_NVxLRysFOz.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_NVxLRysFOz.png)
+
+![IBM PC AT Model 5170/86Box_Oa1fBmG4Gk.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_Oa1fBmG4Gk.png)
+
+![IBM PC AT Model 5170/86Box_P1Sobjfu8S.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_P1Sobjfu8S.png)
+
+![IBM PC AT Model 5170/86Box_VCsYU4xKg6.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_VCsYU4xKg6.png)
+
+![IBM PC AT Model 5170/86Box_VzN5sslMWD.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_VzN5sslMWD.png)
+
+![IBM PC AT Model 5170/86Box_XFnwSUcNo9.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_XFnwSUcNo9.png)
+
+![IBM PC AT Model 5170/86Box_Z1cmEEDVu8.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_Z1cmEEDVu8.png)
+
+![IBM PC AT Model 5170/86Box_ajROs0ixkh.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_ajROs0ixkh.png)
+
+![IBM PC AT Model 5170/86Box_b1w063QYew.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_b1w063QYew.png)
+
+![IBM PC AT Model 5170/86Box_bzbdehl9VC.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_bzbdehl9VC.png)
+
+![IBM PC AT Model 5170/86Box_dYXDGU7S59.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_dYXDGU7S59.png)
+
+![IBM PC AT Model 5170/86Box_e52osFb6km.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_e52osFb6km.png)
+
+![IBM PC AT Model 5170/86Box_hbaNqS0JB5.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_hbaNqS0JB5.png)
+
+![IBM PC AT Model 5170/86Box_jAtigIHelG.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_jAtigIHelG.png)
+
+![IBM PC AT Model 5170/86Box_jXOITIUxyB.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_jXOITIUxyB.png)
+
+![IBM PC AT Model 5170/86Box_qTKwBWIsc3.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_qTKwBWIsc3.png)
+
+![IBM PC AT Model 5170/86Box_tcI1eOSSCQ.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_tcI1eOSSCQ.png)
+
+![IBM PC AT Model 5170/86Box_uLsB3AsmKL.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_uLsB3AsmKL.png)
+
+![IBM PC AT Model 5170/86Box_w1BmKVxbcp.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_w1BmKVxbcp.png)
+
+![IBM PC AT Model 5170/86Box_w4zBqkjs4p.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_w4zBqkjs4p.png)
+
+![IBM PC AT Model 5170/86Box_wXcwrtgEZh.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_wXcwrtgEZh.png)
+
+![IBM PC AT Model 5170/86Box_zuGKcKXTkA.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_zuGKcKXTkA.png)
+
+</details>
+
+### IBM PC Model 5150 1982
+
+<details>
+<summary>Show all screenshots</summary>
+
+![IBM PC Model 5150 1982/86Box_0fYKc0mh8w.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/86Box_0fYKc0mh8w.png)
+
+![IBM PC Model 5150 1982/86Box_69Do6a0NLT.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/86Box_69Do6a0NLT.png)
+
+![IBM PC Model 5150 1982/86Box_6mjjFggY5p.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/86Box_6mjjFggY5p.png)
+
+![IBM PC Model 5150 1982/86Box_AVDMyVm7ir.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/86Box_AVDMyVm7ir.png)
+
+![IBM PC Model 5150 1982/86Box_EExveYF3lj.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/86Box_EExveYF3lj.png)
+
+![IBM PC Model 5150 1982/86Box_GljA8Oz0VP.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/86Box_GljA8Oz0VP.png)
+
+![IBM PC Model 5150 1982/86Box_I4NZlXekmf.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/86Box_I4NZlXekmf.png)
+
+![IBM PC Model 5150 1982/86Box_KUIIxmyM13.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/86Box_KUIIxmyM13.png)
+
+![IBM PC Model 5150 1982/86Box_McGbkaZXpd.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/86Box_McGbkaZXpd.png)
+
+![IBM PC Model 5150 1982/86Box_UmwRehtXmG.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/86Box_UmwRehtXmG.png)
+
+![IBM PC Model 5150 1982/86Box_aWCNLB1HkS.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/86Box_aWCNLB1HkS.png)
+
+![IBM PC Model 5150 1982/86Box_jxl9yq9WgR.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/86Box_jxl9yq9WgR.png)
+
+![IBM PC Model 5150 1982/86Box_ki7taUrWOF.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/86Box_ki7taUrWOF.png)
+
+![IBM PC Model 5150 1982/86Box_mUL9ariiOv.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/86Box_mUL9ariiOv.png)
+
+![IBM PC Model 5150 1982/86Box_oZVXtH35ma.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/86Box_oZVXtH35ma.png)
+
+![IBM PC Model 5150 1982/86Box_obLwwk4SI2.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/86Box_obLwwk4SI2.png)
+
+![IBM PC Model 5150 1982/86Box_rr4HuVoIb5.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/86Box_rr4HuVoIb5.png)
+
+![IBM PC Model 5150 1982/86Box_vOIeeakGZM.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/86Box_vOIeeakGZM.png)
+
+![IBM PC Model 5150 1982/86Box_vSMRms8Afk.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/86Box_vSMRms8Afk.png)
+
+![IBM PC Model 5150 1982/86Box_y3HnFt86XA.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/86Box_y3HnFt86XA.png)
+
+![IBM PC Model 5150 1982/MicroWeb as Expanded Memory Needed/86Box_9gTGwur0xB.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/MicroWeb%20as%20Expanded%20Memory%20Needed/86Box_9gTGwur0xB.png)
+
+![IBM PC Model 5150 1982/MicroWeb as Expanded Memory Needed/86Box_GSWHAiVM4X.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/MicroWeb%20as%20Expanded%20Memory%20Needed/86Box_GSWHAiVM4X.png)
+
+![IBM PC Model 5150 1982/MicroWeb as Expanded Memory Needed/86Box_HIuccRGTc5.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/MicroWeb%20as%20Expanded%20Memory%20Needed/86Box_HIuccRGTc5.png)
+
+![IBM PC Model 5150 1982/MicroWeb as Expanded Memory Needed/86Box_HeVU6d7ZVx.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/MicroWeb%20as%20Expanded%20Memory%20Needed/86Box_HeVU6d7ZVx.png)
+
+![IBM PC Model 5150 1982/MicroWeb as Expanded Memory Needed/86Box_Qm7mFMd7e5.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/MicroWeb%20as%20Expanded%20Memory%20Needed/86Box_Qm7mFMd7e5.png)
+
+![IBM PC Model 5150 1982/MicroWeb as Expanded Memory Needed/86Box_aUKwsZgiK1.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/MicroWeb%20as%20Expanded%20Memory%20Needed/86Box_aUKwsZgiK1.png)
+
+![IBM PC Model 5150 1982/MicroWeb as Expanded Memory Needed/86Box_jho9jLciPE.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/MicroWeb%20as%20Expanded%20Memory%20Needed/86Box_jho9jLciPE.png)
+
+![IBM PC Model 5150 1982/MicroWeb as Expanded Memory Needed/86Box_r4pDLzvVQ0.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/MicroWeb%20as%20Expanded%20Memory%20Needed/86Box_r4pDLzvVQ0.png)
+
+![IBM PC Model 5150 1982/MicroWeb as Expanded Memory Needed/86Box_tuDgQyCJM8.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/MicroWeb%20as%20Expanded%20Memory%20Needed/86Box_tuDgQyCJM8.png)
+
+![IBM PC Model 5150 1982/MicroWeb as Expanded Memory Needed/86Box_uJ8x3FildI.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/MicroWeb%20as%20Expanded%20Memory%20Needed/86Box_uJ8x3FildI.png)
+
+![IBM PC Model 5150 1982/MicroWeb as Expanded Memory Needed/Directly connecting to microweb just configuring MTCP SET/86Box_1EVulC8jn7.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/MicroWeb%20as%20Expanded%20Memory%20Needed/Directly%20connecting%20to%20microweb%20just%20configuring%20MTCP%20SET/86Box_1EVulC8jn7.png)
+
+![IBM PC Model 5150 1982/MicroWeb as Expanded Memory Needed/Directly connecting to microweb just configuring MTCP SET/86Box_NXyGWqGQmj.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/MicroWeb%20as%20Expanded%20Memory%20Needed/Directly%20connecting%20to%20microweb%20just%20configuring%20MTCP%20SET/86Box_NXyGWqGQmj.png)
+
+![IBM PC Model 5150 1982/MicroWeb as Expanded Memory Needed/Directly connecting to microweb just configuring MTCP SET/86Box_o2Mb5ns79k.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/MicroWeb%20as%20Expanded%20Memory%20Needed/Directly%20connecting%20to%20microweb%20just%20configuring%20MTCP%20SET/86Box_o2Mb5ns79k.png)
+
+![IBM PC Model 5150 1982/MicroWeb as Expanded Memory Needed/Microweb Problem with RetroSLIP, SLIPPER & MTCP/86Box_AGmxj2oPbx.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/MicroWeb%20as%20Expanded%20Memory%20Needed/Microweb%20Problem%20with%20RetroSLIP,%20SLIPPER%20&%20MTCP/86Box_AGmxj2oPbx.png)
+
+![IBM PC Model 5150 1982/MicroWeb as Expanded Memory Needed/Microweb Problem with RetroSLIP, SLIPPER & MTCP/86Box_CsnloMaxz8.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/MicroWeb%20as%20Expanded%20Memory%20Needed/Microweb%20Problem%20with%20RetroSLIP,%20SLIPPER%20&%20MTCP/86Box_CsnloMaxz8.png)
+
+![IBM PC Model 5150 1982/MicroWeb as Expanded Memory Needed/Microweb Problem with RetroSLIP, SLIPPER & MTCP/86Box_KFjCNpXz3L.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/MicroWeb%20as%20Expanded%20Memory%20Needed/Microweb%20Problem%20with%20RetroSLIP,%20SLIPPER%20&%20MTCP/86Box_KFjCNpXz3L.png)
+
+</details>
+
+### IBM PCjr
+
+<details>
+<summary>Show all screenshots</summary>
+
+![IBM PCjr/86Box_3pCaGehmXx.png](docs/screenshots/archive/IBM%20PCjr/86Box_3pCaGehmXx.png)
+
+![IBM PCjr/86Box_6YvZGygN2D.png](docs/screenshots/archive/IBM%20PCjr/86Box_6YvZGygN2D.png)
+
+![IBM PCjr/86Box_Bc38YAvMrj.png](docs/screenshots/archive/IBM%20PCjr/86Box_Bc38YAvMrj.png)
+
+![IBM PCjr/86Box_Be6pRyWBg8.png](docs/screenshots/archive/IBM%20PCjr/86Box_Be6pRyWBg8.png)
+
+![IBM PCjr/86Box_Ff0NHEzu2I.png](docs/screenshots/archive/IBM%20PCjr/86Box_Ff0NHEzu2I.png)
+
+![IBM PCjr/86Box_FwMPSQhNyg.png](docs/screenshots/archive/IBM%20PCjr/86Box_FwMPSQhNyg.png)
+
+![IBM PCjr/86Box_M0xNLzQoBF.png](docs/screenshots/archive/IBM%20PCjr/86Box_M0xNLzQoBF.png)
+
+![IBM PCjr/86Box_N3i4dgN7Km.png](docs/screenshots/archive/IBM%20PCjr/86Box_N3i4dgN7Km.png)
+
+![IBM PCjr/86Box_RMdjwMxbvf.png](docs/screenshots/archive/IBM%20PCjr/86Box_RMdjwMxbvf.png)
+
+![IBM PCjr/86Box_Uv4mISor1W.png](docs/screenshots/archive/IBM%20PCjr/86Box_Uv4mISor1W.png)
+
+![IBM PCjr/86Box_WI8bdT6Pzx.png](docs/screenshots/archive/IBM%20PCjr/86Box_WI8bdT6Pzx.png)
+
+![IBM PCjr/86Box_cCYvGBIbZi.png](docs/screenshots/archive/IBM%20PCjr/86Box_cCYvGBIbZi.png)
+
+![IBM PCjr/86Box_iusGkRnUby.png](docs/screenshots/archive/IBM%20PCjr/86Box_iusGkRnUby.png)
+
+![IBM PCjr/86Box_kGRQ8EGarA.png](docs/screenshots/archive/IBM%20PCjr/86Box_kGRQ8EGarA.png)
+
+![IBM PCjr/86Box_n2BI2YcuZV.png](docs/screenshots/archive/IBM%20PCjr/86Box_n2BI2YcuZV.png)
+
+![IBM PCjr/86Box_plzH2fgS42.png](docs/screenshots/archive/IBM%20PCjr/86Box_plzH2fgS42.png)
+
+![IBM PCjr/86Box_qBjlBcPvNM.png](docs/screenshots/archive/IBM%20PCjr/86Box_qBjlBcPvNM.png)
+
+![IBM PCjr/86Box_qncctRhgdF.png](docs/screenshots/archive/IBM%20PCjr/86Box_qncctRhgdF.png)
+
+![IBM PCjr/86Box_sjwAdHxXLN.png](docs/screenshots/archive/IBM%20PCjr/86Box_sjwAdHxXLN.png)
+
+![IBM PCjr/86Box_xklDvAqwpc.png](docs/screenshots/archive/IBM%20PCjr/86Box_xklDvAqwpc.png)
+
+![IBM PCjr/86Box_zhy2VuYiET.png](docs/screenshots/archive/IBM%20PCjr/86Box_zhy2VuYiET.png)
+
+</details>
+
+### Normal PC Screenshot such as 486 In this case 486
+
+<details>
+<summary>Show all screenshots</summary>
+
+![Normal PC Screenshot such as 486 In this case 486/86Box_2lLGbzRI1B.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_2lLGbzRI1B.png)
+
+![Normal PC Screenshot such as 486 In this case 486/86Box_35vShTdunE.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_35vShTdunE.png)
+
+![Normal PC Screenshot such as 486 In this case 486/86Box_3rVCf3LcLq.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_3rVCf3LcLq.png)
+
+![Normal PC Screenshot such as 486 In this case 486/86Box_58yDOMoaAy.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_58yDOMoaAy.png)
+
+![Normal PC Screenshot such as 486 In this case 486/86Box_5KdJ4CnmTj.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_5KdJ4CnmTj.png)
+
+![Normal PC Screenshot such as 486 In this case 486/86Box_93pDFO1OQW.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_93pDFO1OQW.png)
+
+![Normal PC Screenshot such as 486 In this case 486/86Box_A5a3a9nVCx.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_A5a3a9nVCx.png)
+
+![Normal PC Screenshot such as 486 In this case 486/86Box_AO56VzpnPO.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_AO56VzpnPO.png)
+
+![Normal PC Screenshot such as 486 In this case 486/86Box_AqLw3iSst4.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_AqLw3iSst4.png)
+
+![Normal PC Screenshot such as 486 In this case 486/86Box_E8Z0sI8Jb3.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_E8Z0sI8Jb3.png)
+
+![Normal PC Screenshot such as 486 In this case 486/86Box_FyuUwajFIR.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_FyuUwajFIR.png)
+
+![Normal PC Screenshot such as 486 In this case 486/86Box_Gc35MXTuDM.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_Gc35MXTuDM.png)
+
+![Normal PC Screenshot such as 486 In this case 486/86Box_J9lnulMmgQ.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_J9lnulMmgQ.png)
+
+![Normal PC Screenshot such as 486 In this case 486/86Box_LJtiXwTiCD.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_LJtiXwTiCD.png)
+
+![Normal PC Screenshot such as 486 In this case 486/86Box_M4kdEqTOD0.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_M4kdEqTOD0.png)
+
+![Normal PC Screenshot such as 486 In this case 486/86Box_MiRKXux2KG.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_MiRKXux2KG.png)
+
+![Normal PC Screenshot such as 486 In this case 486/86Box_OTfI4qUmIm.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_OTfI4qUmIm.png)
+
+![Normal PC Screenshot such as 486 In this case 486/86Box_PEmUkPZ0Uh.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_PEmUkPZ0Uh.png)
+
+![Normal PC Screenshot such as 486 In this case 486/86Box_RRwGA9SGYg.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_RRwGA9SGYg.png)
+
+![Normal PC Screenshot such as 486 In this case 486/86Box_UFIRUSv7Of.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_UFIRUSv7Of.png)
+
+![Normal PC Screenshot such as 486 In this case 486/86Box_VvHCj9x8aU.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_VvHCj9x8aU.png)
+
+![Normal PC Screenshot such as 486 In this case 486/86Box_ZTaTDxdgah.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_ZTaTDxdgah.png)
+
+![Normal PC Screenshot such as 486 In this case 486/86Box_ZXDyCjpWV9.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_ZXDyCjpWV9.png)
+
+![Normal PC Screenshot such as 486 In this case 486/86Box_cKRonFeXeS.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_cKRonFeXeS.png)
+
+![Normal PC Screenshot such as 486 In this case 486/86Box_dMSS9i1jHd.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_dMSS9i1jHd.png)
+
+![Normal PC Screenshot such as 486 In this case 486/86Box_f3iQcFSGyz.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_f3iQcFSGyz.png)
+
+![Normal PC Screenshot such as 486 In this case 486/86Box_i2E07NS3jR.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_i2E07NS3jR.png)
+
+![Normal PC Screenshot such as 486 In this case 486/86Box_iikojmW9U2.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_iikojmW9U2.png)
+
+![Normal PC Screenshot such as 486 In this case 486/86Box_lBdcMTHhT6.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_lBdcMTHhT6.png)
+
+![Normal PC Screenshot such as 486 In this case 486/86Box_mkREsdryCP.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_mkREsdryCP.png)
+
+![Normal PC Screenshot such as 486 In this case 486/86Box_pTwwdS0eki.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_pTwwdS0eki.png)
+
+![Normal PC Screenshot such as 486 In this case 486/86Box_xCCl96I028.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_xCCl96I028.png)
+
+![Normal PC Screenshot such as 486 In this case 486/86Box_zOz5quDqYJ.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_zOz5quDqYJ.png)
+
+</details>
+
+### Root
+
+<details>
+<summary>Show all screenshots</summary>
+
+![rslip-current-version.png](docs/screenshots/archive/rslip-current-version.png)
+
+</details>
