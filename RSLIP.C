@@ -6,7 +6,7 @@
 
 #define PROGRAM_NAME "RetroSLIP"
 #define PROGRAM_SHORT_NAME "RSLIP"
-#define VERSION "v2.0.0"
+#define VERSION "v3.0.0"
 
 /*
  * RetroSLIP serial backends:
@@ -118,6 +118,43 @@ unsigned bios_serial_base(int p)
     return *((unsigned far *)MK_FP(0x40, BDA_COM_BASE + (p - 1) * 2));
 }
 
+void pause_screen(void)
+{
+    puts("\n-- More -- Press any key...");
+    getch();
+    puts("");
+}
+
+/* Display COM-port information from the BIOS Data Area. */
+void print_serial_info(void)
+{
+    int p;
+    unsigned address;
+
+    puts("\nRetroSLIP - Serial Port Information");
+    puts("-----------------------------------");
+    puts("Source: BIOS Data Area (BDA)\n");
+
+    for (p = 1; p <= 4; p++) {
+        address = bios_serial_base(p);
+
+        printf("COM%d:\n", p);
+
+        if (address != 0){
+            printf("  I/O Address : %04X\n", address);
+        }
+        else{
+            puts("  I/O Address : Not configured");
+
+        }
+                
+        if (p==2){
+            pause_screen();
+        }
+        
+        puts("");
+    }
+}
 int setport(char *s)
 {
     int p = 0;
@@ -417,7 +454,7 @@ void putserial(char *s)
     }
 }
 
-int waitfor(char *want, unsigned sec)
+int waitfor(char *want, unsigned sec, int echo)
 {
     char line[128];
     unsigned n = 0;
@@ -432,30 +469,95 @@ int waitfor(char *want, unsigned sec)
 
             serial_getc(&value);
             c = (char)value;
-            putchar(c);
+
+            if (echo)
+                putchar(c);
 
             if (c == '\r' || c == '\n') {
-                if (n) {
-                    line[n] = 0;
-
-                    if (strstr(line, want))
-                        return 1;
-
-                    if (strstr(line, "BUSY") ||
-                        strstr(line, "NO CARRIER") ||
-                        strstr(line, "NO ANSWER") ||
-                        strstr(line, "ERROR"))
-                        return -1;
-
-                    n = 0;
-                    line[0] = 0;
-                }
+                n = 0;
+                line[0] = 0;
+                continue;
             }
-            else if (n < 127) {
+
+            if (n < sizeof(line) - 1) {
                 line[n++] = (char)toupper((unsigned char)c);
+                line[n] = '\0';
+
+                /* Detect responses immediately, without waiting for Enter. */
+                if (strstr(line, want))
+                    return 1;
+
+                /* Detect authentication rejection messages. */
+                if (strstr(line, "LOGIN INCORRECT") ||
+                    strstr(line, "INVALID LOGIN") ||
+                    strstr(line, "INVALID USERNAME") ||
+                    strstr(line, "INVALID PASSWORD") ||
+                    strstr(line, "PASSWORD INCORRECT") ||
+                    strstr(line, "AUTHENTICATION FAILED") ||
+                    strstr(line, "ACCESS DENIED"))
+                    return -2;
+
+                /* Detect modem and connection errors. */
+                if (strstr(line, "BUSY") ||
+                    strstr(line, "NO CARRIER") ||
+                    strstr(line, "NO ANSWER") ||
+                    strstr(line, "ERROR"))
+                    return -1;
             }
         }
     }
+
+    return 0;
+}
+
+
+int read_console_line(char *buf, int maxlen, int echo, unsigned timeout_sec)
+{
+    /* Read keyboard input with a timeout.
+    * echo = 0: no echo
+    * echo = 1: display typed characters
+    * echo = 2: display asterisks
+    * Returns 1 when Enter is pressed, 0 on timeout.
+    */
+    int ch;
+    int n = 0;
+    unsigned start = ticks16();
+
+    while (!elapsed(start, SERIAL_TIMEOUT_TICKS(timeout_sec))) {
+
+        if (!kbhit())
+            continue;
+
+        ch = getch();
+
+        if (ch == '\r' || ch == '\n') {
+            buf[n] = '\0';
+            putchar('\n');
+            return 1;
+        }
+
+        if (ch == '\b') {
+            if (n > 0) {
+                n--;
+
+                if (echo == 1 || echo == 2)
+                    printf("\b \b");
+            }
+            continue;
+        }
+
+        if (ch >= 32 && ch <= 126 && n < maxlen - 1) {
+            buf[n++] = (char)ch;
+
+            if (echo == 1)
+                putchar(ch);
+            else if (echo == 2)
+                putchar('*');
+        }
+    }
+
+    buf[n] = '\0';
+    putchar('\n');
 
     return 0;
 }
@@ -492,6 +594,32 @@ int get_response(char *buf, int maxlen, unsigned sec)
 
     buf[i] = '\0';
     return i;
+}
+
+unsigned char saved_ier = 0;
+int uart_saved = 0;
+
+/* Restore UART interrupt state on exit; registered once via atexit(). */
+void uart_restore(void)
+{
+    if (!uart_saved || base == 0)
+        return;
+
+    outportb(MCR, (unsigned char)(inportb(MCR) | 0x0B));
+    outportb(IER, saved_ier);
+    uart_saved = 0;
+}
+
+/* Remember the current IER, then disable UART interrupts for polling. */
+void uart_quiesce(void)
+{
+    if (uart_saved || base == 0)
+        return;
+
+    saved_ier = inportb(IER);
+    uart_saved = 1;
+    outportb(IER, 0);
+    atexit(uart_restore);
 }
 
 int hangup(unsigned long baud)
@@ -634,18 +762,15 @@ void print_build_time(void)
            ist_hour, ist_minute, second);
 }
 
-void pause_screen(void)
-{
-    puts("\n-- More -- Press any key...");
-    getch();
-    puts("");
-}
+
 
 void usage(void)
 {
     puts("Usage:");
-    puts("  RSLIP COMx baud phone [user] [password] [OPTION]");
-    puts("  RSLIP COMx /H or /HANGUP");
+    puts("  RSLIP COMx baud phone [OPTION]");
+    puts("  RSLIP /DIRECT=xxxx baud phone [OPTION]");
+    puts("  RSLIP COMx /H");
+    puts("  RSLIP /DIRECT=xxxx /H");
     puts("");
 
     pause_screen();
@@ -656,6 +781,7 @@ void usage(void)
     puts("  /DIRECT=xx  Expert UART mode; xx is the explicit");
     puts("              hexadecimal I/O base supplied by the user.");
     puts("  /UART=xx    Alias for /DIRECT=xx.");
+    puts("  /INFO       Display BIOS COM-port numbers and I/O addresses");
     puts("");
     puts("  BIOS mode supports standard BIOS rates through 9600 bps.");
     puts("  DIRECT mode supports high-speed UART rates.");
@@ -679,24 +805,24 @@ void usage(void)
     puts("  COMx         Serial port number used by BIOS/diagnostics");
     puts("  baud         BIOS: 110-9600; DIRECT: rates to 115200");
     puts("  phone        Telephone number to dial");
-    puts("  user         Login username (optional)");
-    puts("  password     Login password (optional)");
 
     pause_screen();
 
     puts("Examples:");
     puts("  RSLIP COM1 2400 5551234");
-    puts("  RSLIP COM2 9600 5551234 user password");
+    puts("  RSLIP COM2 9600 5551234");
     puts("  RSLIP COM2 9600 5551234 /TONE");
     puts("  RSLIP COM3 9600 5551234 /PULSE");
     puts("  RSLIP COM2 /H");
     puts("  RSLIP COM2 /HANGUP");
     puts("");
     puts("High-speed DIRECT examples:");
-    puts("  RSLIP COM1 57600 5551234 /DIRECT=03F8");
-    puts("  RSLIP COM1 115200 5551234 /DIRECT=03F8");
-    puts("  RSLIP COM2 38400 5551234 /DIRECT=02F8");
-    puts("  RSLIP COM1 115200 5551234 /UART=0x3F8");
+    puts("  RSLIP /DIRECT=03F8 57600 5551234");
+    puts("  RSLIP /DIRECT=03F8 57600 5551234");
+    puts("  RSLIP /DIRECT=03F8 115200 5551234 /TONE");
+    puts("  RSLIP /DIRECT=02F8 38400 5551234 /PULSE");
+    puts("  RSLIP /DIRECT=03F8 /H");
+    puts("  RSLIP /DIRECT=03F8 /HANGUP");
 
     pause_screen();
 
@@ -732,9 +858,9 @@ int main(int argc, char *argv[])
     unsigned direct_base = 0;
     unsigned long baud;
     char *phone = 0;
-    char *user = 0;
-    char *pass = 0;
-
+    char username[64];
+    char password[64];
+    
     printf("\n%s %s\n", PROGRAM_NAME, VERSION);
     puts("Hayes-Compatible SLIP Dialer for DOS");
     puts("Copyright (C) 2026 Aniruddha Ghosh");
@@ -743,28 +869,49 @@ int main(int argc, char *argv[])
     puts("Developed with assistance from AI.");
     print_build_time();
 
-    /* A COM selector is always required. BIOS uses it to select INT 14h port. */
+    /* No arguments: display usage instructions. */
     if (argc < 2) {
         usage();
         return 1;
     }
-
-    if (!setport(argv[1])) {
-        printf("Invalid or unavailable serial port: %s\n", argv[1]);
+    
+    /* Display BIOS COM-port information. */
+    if (argc == 2 && !rslip_stricmp(argv[1], "/INFO")) {
+        print_serial_info();
+        return 0;
+    }
+    
+    /* Determine backend from the first argument. */
+    direct_result = parse_direct_option(argv[1], &direct_base);
+    if (direct_result == 1) {
+    /* DIRECT mode: no COM port required. */
+        direct_seen = 1;
+        backend = BACKEND_DIRECT;
+        base = direct_base;
+    }
+    else if (direct_result < 0) {
+        puts("Invalid DIRECT/UART option.");
+        puts("Use /DIRECT=03F8.");
         return 1;
+    }
+    else {
+        /* BIOS mode: COM port required. */
+        if (!setport(argv[1])) {
+            printf("Invalid serial port: %s\n", argv[1]);
+            return 1;
+        }
     }
 
     /* Parse backend and dialing options first. */
     for (argi = 2; argi < argc; argi++) {
         direct_result = parse_direct_option(argv[argi], &direct_base);
+        
         if (direct_result != 0) {
-            if (direct_result < 0) {
-                printf("Invalid DIRECT/UART option: %s\n", argv[argi]);
-                puts("Use /DIRECT=03F8 (or /UART=03F8), with a hexadecimal I/O base.");
-                return 1;
-            }
-            direct_seen = 1;
+             puts("DIRECT/UART address must be the first argument.");
+             puts("Example: RSLIP /DIRECT=03F8 57600 123456789");
+             return 1;
         }
+        
         else if (!rslip_stricmp(argv[argi], "/BIOS")) {
             if (direct_seen) {
                 puts("/BIOS and /DIRECT cannot be used together.");
@@ -772,6 +919,7 @@ int main(int argc, char *argv[])
             }
             backend = BACKEND_BIOS;
         }
+
         else if (!rslip_stricmp(argv[argi], "/PULSE")) {
             pulse_dial = 1;
         }
@@ -784,6 +932,7 @@ int main(int argc, char *argv[])
         backend = BACKEND_DIRECT;
         base = direct_base;
     }
+    
     else if (base == 0) {
         puts("The BIOS reports no I/O address for this COM port.");
         puts("For unusual hardware, use DIRECT mode with");
@@ -791,8 +940,24 @@ int main(int argc, char *argv[])
         return 1;
     }
 
-    /* Hang-up mode: only COMx and /H or /HANGUP are accepted. */
-    if (argc == 3) {
+    /* Hang-up mode: BIOS uses COMx; DIRECT uses /DIRECT=xxxx. */    
+
+    if (backend == BACKEND_DIRECT &&
+            argc == 3 &&
+            (!rslip_stricmp(argv[2], "/H") ||
+                !rslip_stricmp(argv[2], "/HANGUP"))) {
+
+
+            if (!uart_exists_direct()) {
+                puts("No UART detected at the specified address.");
+                return 1;
+            }
+
+            uart_quiesce(); 
+            return hangup(0);
+    }
+
+    if (backend == BACKEND_BIOS && argc == 3) {
         if (!rslip_stricmp(argv[2], "/H") ||
             !rslip_stricmp(argv[2], "/HANGUP")) {
             /* Hang-up always uses the BIOS serial interface.  The user does
@@ -806,12 +971,13 @@ int main(int argc, char *argv[])
             }
 
             printf("COM%d: BIOS address 0x%X\n", port, base);
+            uart_quiesce(); 
             return hangup(0);
         }
     }
 
     /* Normal connect: COMx baud phone [user] [password] [options]. */
-    if (argc < 4 || argc > 7) {
+    if (argc < 4) {
         usage();
         return 1;
     }
@@ -824,7 +990,7 @@ int main(int argc, char *argv[])
             printf("Unsupported BIOS baud rate: %lu bps.\n", baud);
             puts("Use 110, 150, 300, 600, 1200, 2400, 4800 or 9600.");
             puts("For higher rates, use /DIRECT=xxxx with");
-        puts("an explicit UART base address.");
+            puts("an explicit UART base address.");
             return 1;
         }
     }
@@ -838,8 +1004,9 @@ int main(int argc, char *argv[])
         }
     }
 
-    /* Parse phone/user/password and options. */
-    for (argi = 3; argi < argc; argi++) {
+
+    /* Parse phone number and dialing options. */
+    for (argi = 3; argi < argc; argi++) { 
         if (!rslip_stricmp(argv[argi], "/PULSE")) {
             pulse_dial = 1;
         }
@@ -847,20 +1014,18 @@ int main(int argc, char *argv[])
             pulse_dial = 0;
         }
         else if (parse_direct_option(argv[argi], &direct_base) != 0 ||
-                 !rslip_stricmp(argv[argi], "/BIOS")) {
+                !rslip_stricmp(argv[argi], "/BIOS")) {
             /* Already handled during the first option pass. */
         }
         else {
             if (positional == 0)
                 phone = argv[argi];
-            else if (positional == 1)
-                user = argv[argi];
-            else if (positional == 2)
-                pass = argv[argi];
             else {
+                puts("Too many positional arguments.");
                 usage();
                 return 1;
             }
+
             positional++;
         }
     }
@@ -870,8 +1035,6 @@ int main(int argc, char *argv[])
         return 1;
     }
 
-    if (user && !*user)
-        user = 0;
 
     if (backend == BACKEND_DIRECT) {
         if (!direct_seen) {
@@ -880,8 +1043,7 @@ int main(int argc, char *argv[])
             return 1;
         }
 
-        printf("COM%d: DIRECT UART base 0x%X, %lu bps, 8N1\n",
-               port, base, baud);
+        printf("DIRECT UART base 0x%X, %lu bps, 8N1\n", base, baud);
 
         if (!uart_exists_direct()) {
             printf("No UART detected at I/O base 0x%X.\n", base);
@@ -893,6 +1055,7 @@ int main(int argc, char *argv[])
                port, base, baud);
     }
 
+    uart_quiesce();
     printf("Serial backend: %s\n",
            backend == BACKEND_DIRECT ? "DIRECT UART" : "BIOS INT 14h");
     printf("Dial mode : %s (%s)\n\n",
@@ -901,9 +1064,10 @@ int main(int argc, char *argv[])
 
     if (!initserial(baud)) {
         puts("Unable to initialize the serial port.");
-        if (backend == BACKEND_DIRECT)
+        if (backend == BACKEND_DIRECT) {
             puts("DIRECT mode assumes a 115200-baud UART clock.");
             puts("Verify the hardware clock if the rate is incorrect.");
+        }    
         return 1;
     }
 
@@ -911,11 +1075,11 @@ int main(int argc, char *argv[])
 
     puts(">> AT");
     putserial("AT\r");
-    r = waitfor("OK", 5);
+    r = waitfor("OK", 5, 1);
 
     if (r != 1) {
-        puts("\nNo response to AT command.");
-        puts("\nWARNING:");
+        puts("No response to AT command.");
+        puts("WARNING:");
         puts("Make sure this COM port is connected to a modem.");
         puts("Do NOT select a COM port used by a serial mouse or another serial peripheral.");
         puts("Possible causes:");
@@ -928,7 +1092,7 @@ int main(int argc, char *argv[])
 
     puts(">> ATZ");
     putserial("ATZ\r");
-    r = waitfor("OK", 10);
+    r = waitfor("OK", 10, 1);
 
     if (r != 1) {
         puts("\nTimed out waiting for OK after ATZ.");
@@ -947,42 +1111,99 @@ int main(int argc, char *argv[])
     putserial(phone);
     putserial("\r");
 
-    r = waitfor("CONNECT", 60);
+    r = waitfor("CONNECT", 60, 1);
     if (r != 1) {
         puts("\nFailed to establish SLIP connection.");
         return 4;
     }
 
-    if (user) {
-        puts("\nWaiting for login prompt...");
-        r = waitfor("LOGIN:", 15);
-        if (!r)
-            r = waitfor("USERNAME:", 15);
+  
+    /* Wait for a remote login prompt before requesting credentials. */
+    puts("Waiting for login prompt...");
+
+    r = waitfor("LOGIN:", 15, 1);
+
+    if (r != 1)
+        r = waitfor("USERNAME:", 15, 1);
+
+    if (r == 1) {
+        printf("\nUsername: ");
+        
+        if (!read_console_line(username, sizeof(username), 1, 60)) {
+            puts("Username input timed out.");
+            puts("Aborting connection...");
+            hangup(0);
+            return 1;
+        }
+        
+        putserial(username);
+        putserial("\r");
+
+        puts("\nUsername sent.");
+
+        /* Request a password only if the server asks for one. */
+        puts("Waiting for password prompt...");
+
+        r = waitfor("PASSWORD:", 15, 0);
+
+        if (r == -2) {
+            puts("\nServer rejected the username.");
+            hangup(0);
+            return 5;
+        }
 
         if (r == 1) {
-            putserial(user);
+            printf("\nPassword: ");
+
+            /* Echo asterisks instead of the actual password. */
+            if (!read_console_line(password, sizeof(password), 2, 60)) {
+                puts("Password input timed out.");
+                puts("Aborting connection...");
+                hangup(0);
+                return 1;
+            }
+
+            putserial(password);
             putserial("\r");
-            puts("\nUsername sent.");
+            puts("Password sent.");
+            
+            r = waitfor("SLIP SESSION STARTING", 5, 1);
+
+            if (r == -2) {
+                puts("\nLogin rejected: invalid username or password.");
+                hangup(0);
+                return 5;
+            }
+
+            if (r == 1) {
+                puts("\nServer accepted the login.");
+            }
+            else {
+                puts("\nAuthentication result not confirmed.");
+                hangup(0);
+                return 5;
+            }
+            
         }
+
+        
+        
         else {
-            puts("\nNo login prompt; username was not sent.");
+            puts("No password prompt; password was not requested.");
         }
+    
     }
+    else {
+        puts("No login prompt; credentials were not requested.");
+    } 
 
-    if (pass) {
-        puts("\nWaiting for password prompt...");
-        r = waitfor("PASSWORD:", 15);
 
-        if (r == 1) {
-            putserial(pass);
-            putserial("\r");
-            puts("\nPassword sent.");
-        }
-        else {
-            puts("\nNo password prompt; password was not sent.");
-        }
-    }
-
-    printf("SLIP link established.\nCOM%d left open for the SLIP driver.\n", port);
+    puts("SLIP link established.");
+    
+    if (backend == BACKEND_DIRECT)
+        printf("\nUART at 0x%X left open for the SLIP driver.\n", base);
+    else
+        printf("\nCOM%d left open for the SLIP driver.\n", port);
+    
     return 0;
 }

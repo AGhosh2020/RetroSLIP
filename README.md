@@ -2,79 +2,122 @@
 
 **Hayes-compatible SLIP dialer for DOS**
 
-RetroSLIP is a lightweight SLIP dialer for DOS designed to work with Hayes-compatible serial modems. It provides modem initialization, dialing, optional login/password handling, SLIP connection setup, and modem hang-up functionality.
+RetroSLIP is a lightweight SLIP dialer for DOS designed to work with Hayes-compatible serial modems. It handles modem initialization, dialing, optional username/password login, SLIP connection setup, and modem hang-up.
 
 ## Version
 
-**Current version: v2.0.0**
+**Current version: v3.0.0**
 
-RetroSLIP v2.0.0 introduces a compatibility-first BIOS serial backend while retaining an optional direct UART backend for high-speed serial operation.
+RetroSLIP v3.0.0 is a compatibility-first SLIP dialer. It uses a BIOS INT 14h serial backend by default, offers an optional DIRECT UART backend for high-speed operation, and supports interactive **username/password login** for servers that request it.
 
-### What's new in v2.0.0
+### Highlights
 
-- **BIOS backend is now the default.** RetroSLIP uses BIOS INT 14h serial services and reads the COM-port I/O address from the BIOS Data Area (BDA).
-- This avoids assuming traditional PC mappings such as COM1 = `03F8h` and COM2 = `02F8h`, which is important on machines such as the IBM PCjr.
-- Added an optional **DIRECT UART** backend for high-speed operation.
-- `/DIRECT=xxxx` and `/UART=xxxx` are aliases for explicit UART I/O-base selection.
-- BIOS mode supports standard BIOS serial rates through **9600 bps**.
-- DIRECT mode supports high-speed UART rates up to **115200 bps**.
-- `56000` is accepted as an input value and internally mapped to the standard UART rate **57600 bps**.
-- Improved compatibility with older DOS systems and unusual COM-port mappings.
-- `/H` and `/HANGUP` can be used without specifying a baud rate.
-- Hang-up uses the BIOS-discovered COM address and successfully reports modem `NO CARRIER` when the connection is terminated.
+- **Username/password login, only if the server asks.** After `CONNECT`, RetroSLIP waits for the remote `login:` / `username:` prompt, asks for your username, then waits for a `password:` prompt and asks for your password. The password is echoed as `*`. If the server shows no login prompt, RetroSLIP does not ask for credentials and connects normally.
+- **Login result detection.** RetroSLIP waits for the server's `SLIP SESSION STARTING` message. If it does not arrive, or the server rejects the login, RetroSLIP reports the failure and hangs up.
+- **Credentials are entered at prompts**, not on the command line (see [Usage](#usage)).
+- **BIOS backend by default**, reading the COM-port I/O address from the BIOS Data Area, so no traditional COM1/COM2 addresses are assumed.
+- **DIRECT UART backend:** `RSLIP /DIRECT=xxxx baud phone`, with the address as the **first** argument and no COM port needed.
+- **`/BIOS`** to select the BIOS backend explicitly, and **`/INFO`** to list the COM ports and I/O addresses recorded in the BIOS Data Area.
+- **`/H` / `/HANGUP`** work in both modes: `RSLIP COMx /H` and `RSLIP /DIRECT=xxxx /H`.
+- **Startup banner** shows the version, copyright and build date/time.
+- **SLIPPER stays usable after a hang-up and reconnect.** The UART interrupt state is saved and restored, so SLIPPER can remain resident across `/H` and a new RetroSLIP connection.
+- Tested with **tone** and **pulse** dialing, and on five emulated machines (see [v3.0.0 Compatibility Testing](#v300-compatibility-testing)).
 
-## Current v2.0.0 Screenshot
+## Video Demos
 
-The following screenshot shows the current **RetroSLIP v2.0.0** command-line interface and usage information:
+**RetroSLIP v3.0.0 demo:**
 
-![RetroSLIP v2.0.0 current version](docs/screenshots/rslip-current-version.png)
+https://www.youtube.com/watch?v=QAvFiuxxlU0
 
-### Previous v1.1.0 Screenshot
+The demo shows RetroSLIP running in 86Box with a Hayes-compatible modem, SLIPPER, mTCP, and DOS Internet access.
 
-The previous v1.1.0 screenshot is intentionally retained for historical/reference purposes:
+## Command-Line Screenshots
 
-![RetroSLIP v1.1.0 previous version](docs/screenshots/rslip-v1.1.0.png)
+### v3.0.0 in use
 
-The older screenshot documents the previous command-line interface. The v2.0.0 interface and serial backend behavior are documented above.
+The v3.0.0 banner, backend line and dial mode are visible in the test screenshots below, for example the BIOS backend on the IBM PC AT:
+
+![RetroSLIP v3.0.0 on the IBM PC AT, BIOS backend](docs/screenshots/v3.0.0/at5170-rslip-v3-bios-9600.png)
+
+and the DIRECT UART backend on the 486:
+
+![RetroSLIP v3.0.0 on the 486, DIRECT UART backend](docs/screenshots/v3.0.0/486-rslip-v3-direct-uart.png)
 
 ## Features
 
-- Hayes-compatible modem dialing
+- Hayes-compatible modem dialing, tone or pulse
 - SLIP connection support
-- Serial COM1–COM4 support
+- **Interactive username/password login** with masked password entry
 - **BIOS INT 14h serial backend** using the BIOS Data Area for COM-port discovery
 - Optional **DIRECT UART backend** with an explicitly supplied I/O base
-- BIOS serial rates through 9600 bps
+- BIOS serial rates from 110 to 9600 bps
 - High-speed DIRECT UART rates up to 115200 bps
 - `56000` bps input accepted and internally mapped to `57600` bps
-- Optional username and password login
 - Modem hang-up using `/H` or `/HANGUP`
+- `/INFO` COM-port report from the BIOS Data Area
 - Case-insensitive command-line options
 - Designed for DOS and older PC-compatible systems
-- Compatible with the **SLIPPER** SLIP driver and **mTCP** networking stack
+- Compatible with the **SLIPPER** SLIP driver, **EtherSLIP**, and the **mTCP** networking stack
 
 ## Usage
 
 ```text
-RSLIP COMx baud phone [user] [password] [OPTION]
-RSLIP COMx /H or /HANGUP
+RSLIP COMx baud phone [OPTION]
+RSLIP /DIRECT=xxxx baud phone [OPTION]
+RSLIP COMx /H
+RSLIP /DIRECT=xxxx /H
+RSLIP /INFO
 ```
 
 ### Arguments
 
 | Argument | Description |
 |---|---|
-| `COMx` / `1\|2\|3\|4` | Serial port, COM1 through COM4 |
-| `baud` | BIOS: standard rates through 9600; DIRECT: rates up to 115200; `56000` maps to `57600` |
+| `COMx` / `1\|2\|3\|4` | Serial port number, used in BIOS mode |
+| `baud` | BIOS: 110 to 9600; DIRECT: rates up to 115200; `56000` maps to `57600` |
 | `phone` | Telephone number to dial |
-| `user` | Optional login username |
-| `password` | Optional login password |
-| `/TONE` | Use tone dialing (`ATDT`); default |
-| `/PULSE` | Use pulse dialing (`ATDP`) |
-| `/H` | Hang up an active modem connection; **no baud rate is accepted** |
-| `/HANGUP` | Alias for `/H`; **no baud rate is accepted** |
-| `/DIRECT=xxxx` | Use DIRECT UART mode at the specified hexadecimal I/O base |
+| `/TONE` | Tone dialing (`ATDT`); default |
+| `/PULSE` | Pulse dialing (`ATDP`) |
+| `/BIOS` | Use the BIOS backend explicitly |
+| `/DIRECT=xxxx` | DIRECT UART mode at the hexadecimal I/O base `xxxx`; must be the first argument |
 | `/UART=xxxx` | Alias for `/DIRECT=xxxx` |
+| `/H` | Hang up an active modem connection; **no baud rate is accepted** |
+| `/HANGUP` | Alias for `/H` |
+| `/INFO` | Show BIOS COM-port numbers and I/O addresses |
+
+### Username and password
+
+Credentials are **not** passed on the command line in v3.0.0, and they are **only requested if the server asks for them**. After the modem connects, RetroSLIP prompts as follows when the server presents a login:
+
+```text
+CONNECT
+Waiting for login prompt...
+86Box SLIP Server
+login:
+Username: <typed by you>
+Username sent.
+Waiting for password prompt...
+Password: ******
+Password sent.
+SLIP session starting
+Server accepted the login.
+SLIP link established.
+```
+
+Each prompt times out after 60 seconds of no input, in which case RetroSLIP hangs up and exits.
+
+**Servers that do not ask for a login** work without a username or password. If no `login:` / `username:` prompt appears, RetroSLIP prints a note and goes straight to the SLIP link:
+
+```text
+CONNECT
+Waiting for login prompt...
+No login prompt; credentials were not requested.
+SLIP link established.
+```
+
+Likewise, if the server asks for a username but never shows a `password:` prompt, RetroSLIP sends only the username and reports `No password prompt; password was not requested.`
+
+RetroSLIP waits up to about 15 seconds for each of the `login:` and `username:` prompts before deciding the server does not use a login, so a connection to a server with no login can take a little longer to start.
 
 ### Examples
 
@@ -82,7 +125,7 @@ BIOS mode:
 
 ```text
 RSLIP COM1 2400 5551234
-RSLIP COM2 9600 5551234 user password
+RSLIP COM2 9600 5551234
 RSLIP COM1 9600 5551234 /TONE
 RSLIP COM1 1200 5551234 /PULSE
 RSLIP COM2 /H
@@ -92,13 +135,14 @@ RSLIP COM2 /HANGUP
 High-speed DIRECT mode:
 
 ```text
-RSLIP COM1 57600 5551234 /DIRECT=03F8
-RSLIP COM1 56000 5551234 /DIRECT=03F8
-RSLIP COM2 57600 5551234 /UART=02F8
-RSLIP COM1 115200 5551234 /DIRECT=03F8
+RSLIP /DIRECT=03F8 57600 5551234
+RSLIP /DIRECT=03F8 56000 5551234
+RSLIP /UART=02F8 57600 5551234
+RSLIP /DIRECT=03F8 115200 5551234 /TONE
+RSLIP /DIRECT=03F8 /H
 ```
 
-`/DIRECT=xxxx` and `/UART=xxxx` require the user to supply the actual UART I/O base. DIRECT mode does not assume a COM-port address.
+`/DIRECT=xxxx` and `/UART=xxxx` require the actual UART I/O base. DIRECT mode does not assume a COM-port address.
 
 ## Hang-up
 
@@ -107,26 +151,20 @@ The hang-up command does not require a baud rate:
 ```text
 RSLIP COM1 /H
 RSLIP COM2 /HANGUP
+RSLIP /DIRECT=02F8 /H
 ```
 
-In **v2.0.0, `/H` and `/HANGUP` no longer accept a baud-rate argument**. The hang-up command is intentionally independent of baud-rate selection and must be used in the following form:
-
-```text
-RSLIP COM1 /H
-RSLIP COM2 /HANGUP
-```
-
-A command such as `RSLIP COM2 28800 /H` is **not a valid v2.0.0 hang-up command**.
-
-After hang-up, RetroSLIP reports the modem result and confirms that the connection was terminated. In testing, the modem returned `NO CARRIER` after the hang-up sequence.
+A command such as `RSLIP COM2 28800 /H` is **not valid**. After hang-up, RetroSLIP reports the modem result and confirms that the connection was terminated.
 
 If **Ctrl+Alt+Del** is pressed while a modem connection is active, the modem may remain connected. Run `/H` or `/HANGUP` before reconnecting.
+
+You can leave SLIPPER loaded, run `/H`, and reconnect with RetroSLIP without restarting SLIPPER.
 
 ## Using RetroSLIP with SLIPPER and mTCP
 
 RetroSLIP can be used with the **SLIPPER** SLIP driver and **mTCP**.
 
-The networking configuration used for the current multi-machine tests is intentionally the **same mTCP configuration on all machines**. This keeps the tests focused on the DOS machine, UART, modem, and packet-driver layer rather than changing the TCP/IP configuration between systems.
+The same mTCP configuration is used on every test machine. This keeps the tests focused on the DOS machine, UART, modem and packet-driver layer.
 
 ### Common mTCP configuration
 
@@ -147,144 +185,196 @@ GATEWAY 10.0.2.2
 NAMESERVER 8.8.8.8
 ```
 
-This same configuration was used across the current DOS/86Box machine tests, including the 486, IBM PC AT Model 5170, IBM PC 5150, IBM PCjr, and Amstrad PC2086 tests.
+SLIPPER is started on the same COM port and speed that RetroSLIP used, for example:
+
+```text
+SLIPPER COM2 VEC=60H BAUD=56000 ETHER
+SLIPPER COM1 VEC=60H BAUD=9600 ETHER
+```
 
 For the 86Box SLIRP modem test environment, `0000` / `0.0.0.0` are used as the dial-up test values. These are specific to the 86Box test environment and are not RetroSLIP default telephone numbers.
 
-## Current Compatibility Testing
+## v3.0.0 Compatibility Testing
 
-### Intel 486 / MS-DOS 6.22
+All v3.0.0 tests were run in **86Box 7.0 (build 11298)**, using a Hayes-compatible modem on the SLIRP/SLIP network and the **username/password login** described below.
 
-Primary high-speed test environment:
+| Machine | CPU | DOS | Backend | Baud | SLIP driver | mTCP ping | MicroWeb | Telnet |
+|---|---|---|---|---|---|---|---|---|
+| Intel 486 (ASUS PVI-486SP3, 16 MB) | 486 @ 33 MHz | MS-DOS 6.22 | DIRECT UART `02F8` | 56000 input, 57600 UART | SLIPPER 1.5 | 4/4, about 52.9 ms | Not retested in v3.0.0 | ProtoWeb BBS works |
+| Amstrad PC2086 | 8086 @ 8 MHz | MS-DOS 3.30A | BIOS, COM1 `03F8` | 9600 | SLIPPER 1.5 | 4/4, about 101.8 ms | **Works** (Wiby) | ProtoWeb BBS works |
+| IBM PC AT Model 5170 | 80286 | PC DOS 3.00 | BIOS, COM1 `03F8` | 9600 | SLIPPER 1.5 | 4/4, about 101.8 ms | **Works** (Wiby, EGA mode) | ProtoWeb BBS works |
+| IBM PC 5150 (1982) | 8088 | PC DOS 3.30 | BIOS | 1200 | SLIPPER 1.5 | 4/4, about 515.3 ms | **Fails**, see [MicroWeb issue](#the-microweb-issue) | ProtoWeb BBS works |
+| IBM PCjr | 8088 | PC DOS 2.10 | BIOS, COM1 `02F8` | 2400 | EtherSLIP (`ETHERSL`) | 4/4, about 278.8 ms | **Black screen**, see [MicroWeb issue](#the-microweb-issue) | ProtoWeb BBS works |
 
-```text
-86Box
-MS-DOS 6.22
-Intel 486 Socket 3
-ASUS PVI-486SP3
-16 MB RAM
-Hayes-compatible modem
-16550-compatible UART
-COM2
-56000 input -> 57600 UART rate
-SLIPPER 1.5
-mTCP
-```
+Ping times are taken from the screenshots and vary with baud rate: the slower the serial link, the higher the latency.
 
-RetroSLIP successfully establishes the SLIP connection at the high-speed DIRECT UART setting. SLIPPER and mTCP networking work, including successful 4/4 ping tests. Arachne also works through the full RetroSLIP -> SLIPPER -> mTCP stack.
-
-![486 mTCP ping](docs/screenshots/v2.0.0/486-mtcp-ping.png)
-
-![486 Arachne web access](docs/screenshots/v2.0.0/486-arachne-google.png)
-
-### Amstrad PC2086 / Intel 8086 @ 8 MHz
-
-The Amstrad PC2086 test demonstrates that an 8086-class system can use RetroSLIP at high speed:
+### Intel 486 / MS-DOS 6.22 (DIRECT UART, 57600)
 
 ```text
-Amstrad PC2086
-Intel 8086 @ 8 MHz
-640 KB RAM
-MS-DOS 3.30A
-COM1
-DIRECT UART 03F8h
-56000 input -> 57600 UART rate
-SLIPPER 1.5
-mTCP
+RSLIP /UART:02F8 56000 0000
+SLIPPER COM2 VEC=60H BAUD=56000 ETHER
 ```
 
-The full stack works successfully. mTCP ping completed with **4/4 replies received**, and MicroWeb successfully loaded Wiby and FrogFind.
+RetroSLIP logs in with a username and password, then SLIPPER and mTCP work. `ping www.google.com` returns 4/4 replies, Arachne works, and mTCP TELNET connects to the ProtoWeb Synchronet BBS.
 
-![Amstrad PC2086 RetroSLIP at 57600 bps](docs/screenshots/v2.0.0/pc2086-rslip-direct-57600.png)
+![486: RetroSLIP v3.0.0 DIRECT UART](docs/screenshots/v3.0.0/486-rslip-v3-direct-uart.png)
 
-![Amstrad PC2086 SLIPPER](docs/screenshots/v2.0.0/pc2086-slipper-56000.png)
+![486: login and SLIP link established](docs/screenshots/v3.0.0/486-rslip-v3-login-slip-established.png)
 
-![Amstrad PC2086 mTCP ping](docs/screenshots/v2.0.0/pc2086-mtcp-ping.png)
+![486: SLIPPER at 56000 baud](docs/screenshots/v3.0.0/486-slipper-56000-ether.png)
 
-![Amstrad PC2086 MicroWeb loading Wiby](docs/screenshots/v2.0.0/pc2086-microweb-wiby.png)
+![486: mTCP ping www.google.com](docs/screenshots/v3.0.0/486-mtcp-ping-google.png)
 
-### IBM PC AT Model 5170 / Intel 80286
+![486: Arachne desktop](docs/screenshots/v3.0.0/486-arachne-desktop.png)
 
-The IBM PC AT Model 5170 was tested with the **BIOS backend**, using the BIOS-discovered COM1 address and 9600 bps. The full RetroSLIP -> SLIPPER -> mTCP stack works, and MicroWeb successfully loads web pages such as Wiby.
+![486: Arachne loading the ProtoWeb iNode gateway](docs/screenshots/v3.0.0/486-arachne-protoweb-inode.png)
 
-![IBM PC AT Model 5170 RetroSLIP BIOS backend](docs/screenshots/v2.0.0/at5170-rslip-bios-9600.png)
+![486: mTCP TELNET to the ProtoWeb BBS](docs/screenshots/v3.0.0/486-telnet-protoweb-bbs.png)
 
-![IBM PC AT Model 5170 mTCP ping](docs/screenshots/v2.0.0/at5170-mtcp-ping.png)
+### Amstrad PC2086 / Intel 8086 @ 8 MHz (BIOS, 9600)
 
-![IBM PC AT Model 5170 MicroWeb Wiby](docs/screenshots/v2.0.0/at5170-microweb-wiby.png)
+```text
+RSLIP COM1 9600 0000
+SLIPPER COM1 VEC=60H BAUD=9600 ETHER
+```
 
-An earlier IBM PC AT Model 5170 test at **1200 bps** also successfully demonstrated mTCP TELNET connectivity:
+![Amstrad PC2086: RetroSLIP v3.0.0 BIOS backend](docs/screenshots/v3.0.0/pc2086-rslip-v3-bios-9600.png)
 
-![IBM PC AT Model 5170 mTCP TELNET at 1200 bps](docs/screenshots/ibm-at-pc-dos-3-1200-mtcp-telnet.png)
+![Amstrad PC2086: login and SLIP link established](docs/screenshots/v3.0.0/pc2086-rslip-v3-login-slip-established.png)
 
+![Amstrad PC2086: SLIPPER at 9600 baud](docs/screenshots/v3.0.0/pc2086-slipper-9600-ether.png)
 
-### IBM PC 5150 (1982) / Intel 8088
+![Amstrad PC2086: mTCP ping google.com](docs/screenshots/v3.0.0/pc2086-mtcp-ping-google.png)
 
-The IBM PC 5150 was tested with the BIOS backend at 9600 bps. RetroSLIP, SLIPPER, and mTCP networking work successfully; the mTCP configuration is the same as the other current tests.
+![Amstrad PC2086: MicroWeb loading Wiby](docs/screenshots/v3.0.0/pc2086-microweb-wiby.png)
 
-MicroWeb is a separate issue on this machine. It can initialize its network interface, but the video initialization/selection stage can result in a black screen and/or **Divide overflow**. This was also reproduced when testing MicroWeb without RetroSLIP and SLIPPER initialized, so it is **not currently considered a confirmed RetroSLIP or SLIPPER problem**.
+![Amstrad PC2086: mTCP TELNET to the ProtoWeb BBS](docs/screenshots/v3.0.0/pc2086-telnet-protoweb-bbs.png)
 
-The exact cause has not been determined. It may involve MicroWeb, DOS, video-mode handling, or 86Box emulation.
+### IBM PC AT Model 5170 / Intel 80286 (BIOS, 9600)
 
-![IBM PC 5150 RetroSLIP BIOS backend](docs/screenshots/v2.0.0/pc5150-rslip-bios-9600.png)
+```text
+RSLIP COM1 9600 0000
+SLIPPER COM1 VEC=60H BAUD=9600 ETHER
+```
 
-![IBM PC 5150 mTCP ping](docs/screenshots/v2.0.0/pc5150-mtcp-ping.png)
+![IBM PC AT: RetroSLIP v3.0.0 BIOS backend](docs/screenshots/v3.0.0/at5170-rslip-v3-bios-9600.png)
 
-![IBM PC 5150 MicroWeb video-mode selection](docs/screenshots/v2.0.0/pc5150-microweb-video-init.png)
+![IBM PC AT: login, SLIP link established and SLIPPER](docs/screenshots/v3.0.0/at5170-rslip-v3-login-slipper.png)
 
-![IBM PC 5150 MicroWeb black screen after video initialization](docs/screenshots/v2.0.0/pc5150-microweb-black-screen.png)
+![IBM PC AT: mTCP ping google.com](docs/screenshots/v3.0.0/at5170-mtcp-ping-google.png)
 
-### IBM PCjr
+![IBM PC AT: MicroWeb loading Wiby](docs/screenshots/v3.0.0/at5170-microweb-wiby.png)
 
-The IBM PCjr was successfully tested with RetroSLIP using the BIOS backend. Its serial-port mapping is unusual: with no internal modem, the rear RS-232 serial port is logically COM1 while the physical I/O base is `02F8h` / IRQ3. The BIOS backend correctly discovers the address instead of assuming the traditional PC COM1 mapping.
+![IBM PC AT: MicroWeb Wiby search results](docs/screenshots/v3.0.0/at5170-microweb-search.png)
 
-The PCjr test used **EtherSLIP** with mTCP at 9600 bps. The network stack worked and mTCP ping completed with **4/4 replies received**.
+![IBM PC AT: mTCP TELNET to the ProtoWeb BBS](docs/screenshots/v3.0.0/at5170-telnet-protoweb-bbs.png)
 
-![IBM PCjr EtherSLIP configuration](docs/screenshots/v2.0.0/pcjr-etherslip-9600.png)
+### IBM PC 5150 (1982) / Intel 8088 (BIOS, 1200)
 
-![IBM PCjr mTCP ping](docs/screenshots/v2.0.0/pcjr-mtcp-ping.png)
+The PC 5150 was tested at **1200 bps**, the slowest rate in this round. Login, SLIPPER, mTCP ping and TELNET all work; latency is about half a second per ping, as expected for 1200 bps.
 
-MicroWeb was also tested on the PCjr, but video/graphics initialization did not work reliably. This is documented as a MicroWeb compatibility issue rather than a confirmed RetroSLIP networking failure.
+![IBM PC 5150: 86Box modem settings at 1200 baud](docs/screenshots/v3.0.0/pc5150-86box-modem-login-config-1200.png)
+
+![IBM PC 5150: login at 1200 baud](docs/screenshots/v3.0.0/pc5150-rslip-v3-login-1200.png)
+
+![IBM PC 5150: mTCP ping google.com at 1200 baud](docs/screenshots/v3.0.0/pc5150-mtcp-ping-google-1200.png)
+
+![IBM PC 5150: mTCP TELNET to the ProtoWeb BBS](docs/screenshots/v3.0.0/pc5150-telnet-protoweb-bbs.png)
+
+MicroWeb on this machine is a separate, long-standing issue; see [The MicroWeb issue](#the-microweb-issue).
+
+### IBM PCjr (BIOS, 2400, EtherSLIP)
+
+The PCjr's serial-port mapping is unusual: with no internal modem, the rear RS-232 port is logically COM1 while the physical I/O base is `02F8h` / IRQ3. The BIOS backend reads the real address from the BIOS Data Area (`COM1: BIOS address 0x2F8`) instead of assuming the traditional PC mapping.
+
+The PCjr test used **EtherSLIP** (`ETHERSL`) with mTCP at 2400 bps. mTCP ping completed 4/4 and TELNET to the ProtoWeb BBS works.
+
+![IBM PCjr: RetroSLIP v3.0.0 BIOS backend at 2400 baud, COM1 at 0x2F8](docs/screenshots/v3.0.0/pcjr-rslip-v3-bios-2400.png)
+
+![IBM PCjr: login and SLIP link established](docs/screenshots/v3.0.0/pcjr-rslip-v3-login-slip-established.png)
+
+![IBM PCjr: EtherSLIP packet driver, I/O port 0x2F8, IRQ 3, 2400 baud](docs/screenshots/v3.0.0/pcjr-etherslip-driver-2400.png)
+
+![IBM PCjr: mTCP ping google.com at 2400 baud](docs/screenshots/v3.0.0/pcjr-mtcp-ping-google-2400.png)
+
+![IBM PCjr: mTCP TELNET to the ProtoWeb BBS](docs/screenshots/v3.0.0/pcjr-telnet-protoweb-bbs.png)
+
+## Username and Password Dial-up (86Box)
+
+Username and password dial-up login was **tested in 86Box**, using the 86Box SLIP server (the banner reads `86Box SLIP Server`). At the time of writing, this login support is available in **86Box experimental builds**; the screenshots were taken with 86Box 7.0 (build 11298).
+
+How it was set up:
+
+1. In 86Box, the network adapter is set to **SLIRP** with the **Standard Hayes-compatible Modem** and the username and password are entered in the modem's settings.
+2. RetroSLIP dials, waits for `login:`, and sends the username you type.
+3. RetroSLIP waits for `password:` and sends the password you type, echoing `*`.
+4. RetroSLIP waits for `SLIP SESSION STARTING` and then reports `SLIP link established.`
+
+![86Box modem settings with SLIP username and password (486)](docs/screenshots/v3.0.0/486-86box-modem-login-config.png)
+
+![86Box modem settings with SLIP username and password (Amstrad PC2086)](docs/screenshots/v3.0.0/pc2086-86box-modem-login-config.png)
+
+![Login sequence on the 486](docs/screenshots/v3.0.0/486-rslip-v3-login-slip-established.png)
+
+![Login sequence on the Amstrad PC2086](docs/screenshots/v3.0.0/pc2086-rslip-v3-login-slip-established.png)
+
+This login flow was tested on all five machines in the table above. Connecting without a username and password, to a server that does not request them, was also tested and works normally.
+
+RetroSLIP currently matches the login prompts (`login:` / `username:` / `password:`) and the `SLIP SESSION STARTING` message used by the 86Box SLIP server. Other SLIP servers that use different prompts or wording have not been tested.
+
+## Tone and Pulse Dialing
+
+- **Tone dialing** (`/TONE`, the default) is shown in the screenshots (`Dial mode : TONE (ATDT)`).
+- **Pulse dialing** (`/PULSE`, `ATDP`) was also tested in 86Box and works. No screenshot was taken for the pulse test.
 
 ## SLIPPER vs EtherSLIP
 
 Both SLIPPER and EtherSLIP can provide a packet-driver interface for DOS networking, but in the current tests **EtherSLIP is noticeably slower than SLIPPER**.
 
-- **SLIPPER** is the preferred packet driver when it works correctly on the target machine.
-- **EtherSLIP** is useful as a compatibility alternative and was successfully used on the IBM PCjr and 486 tests.
-- The difference is most noticeable in interactive applications such as DOS web browsers and TELNET, where lower serial/network throughput becomes apparent.
+- **SLIPPER** is the preferred packet driver when it works correctly on the target machine. It was used on the 486, Amstrad PC2086, IBM PC AT and IBM PC 5150 in the v3.0.0 round.
+- **EtherSLIP** is a compatibility alternative and was used on the IBM PCjr in the v3.0.0 round.
+- The difference is most noticeable in interactive applications such as DOS web browsers and TELNET.
 
-This is a packet-driver performance observation from the current test environments, not a claim that every hardware or emulator configuration will produce exactly the same performance.
+This is a packet-driver performance observation from the current test environments, not a claim that every hardware or emulator configuration will behave the same.
 
 ## Web Browser Testing
 
-RetroSLIP has been tested with DOS web browsers through the RetroSLIP -> packet driver -> mTCP networking stack.
+RetroSLIP has been tested with DOS web browsers and TELNET through the RetroSLIP -> packet driver -> mTCP stack.
 
 ### Arachne
 
-Arachne works successfully on the 486 test system with RetroSLIP, SLIPPER, and mTCP. Web pages can be loaded through the network connection.
+Arachne works on the 486 with RetroSLIP, SLIPPER and mTCP, including the ProtoWeb iNode gateway shown above.
 
 ### MicroWeb
 
-**MicroWeb is a current open-source DOS web browser project designed to run on minimal/vintage hardware.** It is not being treated here as an old 30-year-old browser.
+**MicroWeb is a current open-source DOS web browser project designed to run on minimal/vintage hardware.** MicroWeb project: https://github.com/jhhoward/MicroWeb
 
-MicroWeb results are mixed across machines:
+Results are mixed across machines:
 
 | Machine | MicroWeb result |
 |---|---|
-| Intel 486 | SLIPPER can produce **Divide overflow**; EtherSLIP can load FrogFind but may eventually freeze |
-| Amstrad PC2086 (8086 @ 8 MHz) | **Works**; Wiby and FrogFind successfully loaded |
-| IBM PC AT Model 5170 | **Works** with the full RetroSLIP + SLIPPER + mTCP stack; Wiby successfully loaded |
-| IBM PC 5150 | **Fails during/after video initialization** with black screen and/or Divide overflow; also reproduced without RetroSLIP/SLIPPER |
-| IBM PCjr | **Video/graphics initialization issue**; networking itself works with EtherSLIP + mTCP |
+| Intel 486 | SLIPPER can produce **Divide overflow**; EtherSLIP can load FrogFind but may eventually freeze. Not retested in v3.0.0 |
+| Amstrad PC2086 (8086 @ 8 MHz) | **Works**; Wiby loads |
+| IBM PC AT Model 5170 | **Works**; Wiby loads and searches |
+| IBM PC 5150 | **Fails** during/after video initialization with a black screen and/or Divide overflow; also reproduced without RetroSLIP/SLIPPER |
+| IBM PCjr | **Black screen** after the video mode is chosen; the network itself works (ping and TELNET succeed) |
 
-The MicroWeb failures on the 486, PC 5150, and PCjr are not currently attributed to a single RetroSLIP bug. The exact cause remains undetermined where noted above.
+### The MicroWeb issue
 
-The existing MicroWeb divide-overflow screenshot from earlier testing is retained as well:
+MicroWeb prints `Network interface initialised`, then asks you to pick a video mode. On the **IBM PC 5150** and the **IBM PCjr**, choosing a mode leads to a **black screen** (and on the PC 5150 sometimes a **Divide overflow**). It is the same symptom on both machines.
 
-![MicroWeb Divide overflow](docs/screenshots/microweb-divide-overflow.png)
+This is **not currently considered a RetroSLIP or SLIPPER problem**:
 
-MicroWeb project: https://github.com/jhhoward/MicroWeb
+- The same black screen / Divide overflow was reproduced on the PC 5150 when testing MicroWeb **without** RetroSLIP and SLIPPER running.
+- On the PCjr, ping and TELNET work normally over the same RetroSLIP link; only MicroWeb's video initialization fails.
+
+The exact cause has not been determined. It may involve MicroWeb, DOS, video-mode handling, or 86Box emulation.
+
+**IBM PCjr, v3.0.0:** the network stack is up, MicroWeb offers the video modes, and after choosing a mode the screen goes black.
+
+![IBM PCjr: MicroWeb video-mode selection](docs/screenshots/v3.0.0/pcjr-microweb-video-mode-select.png)
+
+![IBM PCjr: MicroWeb black screen after choosing a video mode](docs/screenshots/v3.0.0/pcjr-microweb-black-screen.png)
 
 ## Software References
 
@@ -297,13 +387,11 @@ MicroWeb project: https://github.com/jhhoward/MicroWeb
 - **86Box:** https://86box.net/
 - **86Box GitHub:** https://github.com/86Box/86Box
 
-RetroSLIP itself does not provide the TCP/IP stack. Networking is handled by software such as SLIPPER, EtherSLIP, and mTCP.
+RetroSLIP itself does not provide the TCP/IP stack. Networking is handled by software such as SLIPPER, EtherSLIP and mTCP.
 
 ## Build Instructions
 
 RetroSLIP was compiled using **Borland Turbo C 2.01**.
-
-The source is intended to be compiled in a DOS/Turbo C 2.01 environment.
 
 From the Turbo C 2.01 DOS environment, run:
 
@@ -336,13 +424,14 @@ TCC RSLIP.C
 
 ## Baud-Rate Testing
 
-The following baud-rate configurations have been tested successfully:
+The following configurations have been tested successfully:
 
-- **1200 bps** — IBM AT Model 5170 test
-- **9600 bps** — BIOS-backend tests including IBM PC 5150 and IBM PCjr
-- **56,000 bps input -> 57,600 bps UART rate** — high-speed DIRECT UART tests including the 486 and Amstrad PC2086
+- **1200 bps**: IBM PC 5150, IBM PC AT Model 5170
+- **2400 bps**: IBM PCjr
+- **9600 bps**: IBM PC AT Model 5170, Amstrad PC2086, IBM PC 5150 and IBM PCjr
+- **56,000 bps input -> 57,600 bps UART rate**: Intel 486, Amstrad PC2086
 
-Other standard UART baud rates are supported by the program, including:
+Other standard UART baud rates are supported by the program in DIRECT mode, including:
 
 ```text
 300
@@ -363,7 +452,7 @@ Not every supported baud rate has been individually tested.
 
 ## Project Status
 
-RetroSLIP v2.0.0 was compiled with **Borland Turbo C 2.01** and tested primarily in **86Box**.
+RetroSLIP v3.0.0 was compiled with **Borland Turbo C 2.01** and tested in **86Box 7.0**.
 
 Current compatibility testing includes:
 
@@ -373,13 +462,11 @@ Current compatibility testing includes:
 - IBM PC 5150 (1982) / Intel 8088
 - IBM PCjr / Intel 8088
 
-Testing covers BIOS serial operation, DIRECT UART operation, Hayes-compatible modem dialing, SLIP packet drivers, mTCP networking, TELNET, and DOS web browsers.
+Testing covers BIOS serial operation, DIRECT UART operation, Hayes-compatible modem dialing (tone and pulse), username/password login, SLIP packet drivers, mTCP networking, TELNET, and DOS web browsers.
 
 ## Community Feedback
 
 RetroSLIP has benefited from feedback and suggestions from members of the VOGONS community. Several suggestions and recommendations were incorporated into the project, while others were considered but not adopted.
-
-This community feedback helped influence RetroSLIP's development, compatibility testing, and documentation, particularly during the development of v2.0.0.
 
 VOGONS discussion:
 https://www.vogons.org/viewtopic.php?t=112205
@@ -389,22 +476,13 @@ https://www.vogons.org/viewtopic.php?t=112205
 - Testing has primarily been performed in **86Box** rather than on physical vintage hardware.
 - Real IBM PC/XT/AT/PCjr hardware has not yet been tested.
 - 8250 UART compatibility has been tested in emulation but not on physical vintage hardware.
-- The primary high-speed DIRECT UART tests assume a standard **115200-baud UART reference clock**.
-- Unusual UART clocks may require different divisors in DIRECT mode.
+- Username/password login has only been tested against the **86Box SLIP server** (86Box experimental builds). Other servers may use different prompts. Servers with no login do not need credentials.
+- RetroSLIP expects the server to send `SLIP SESSION STARTING` after the password; if it does not, the login is reported as not confirmed and RetroSLIP hangs up.
+- DIRECT mode assumes a standard **115200-baud UART reference clock**; unusual UART clocks may need different divisors.
 - Only Hayes-compatible modem configurations have been tested.
-- Other DOS versions have not been extensively tested.
-- DR-DOS and FreeDOS have not been extensively tested.
-- Other DOS emulators have not been extensively tested.
+- Other DOS versions, DR-DOS, FreeDOS and other DOS emulators have not been extensively tested.
 - SLIPPER and EtherSLIP have been tested; other SLIP drivers have not been extensively tested.
 - MicroWeb has known machine/video/driver-specific compatibility issues documented above.
-
-## Video Demo
-
-**RetroSLIP v2.0.0 demo:**
-
-https://www.youtube.com/watch?v=V9WMD1h2ED8
-
-The demo shows RetroSLIP running on MS-DOS 6.22 in 86Box with a Hayes-compatible modem, high-speed serial operation, SLIPPER, mTCP, and DOS Internet access.
 
 ## License
 
@@ -412,342 +490,285 @@ RetroSLIP is released under the **GNU General Public License v3 (GPLv3)**.
 
 Developed with assistance from AI.
 
-## Complete Screenshot Archive
+## Complete Screenshot Archive — v3.0.0
 
-The complete screenshot archive below preserves **all screenshots supplied for the v2.0.0 compatibility and development documentation**.
+All **122** screenshots supplied for the v3.0.0 testing round, in capture order (filenames are timestamps).
 
-**Total archived screenshots: 149**
-
-The screenshots are grouped by the folders from the supplied archive. The main sections above use selected screenshots for readability; this archive keeps the complete collection available in the repository.
-
-### Amstrad PC 2086
+### Intel 486 / MS-DOS 6.22
 
 <details>
-<summary>Show all screenshots</summary>
+<summary>Show all 32 screenshots</summary>
 
-![Amstrad PC 2086/86Box_1yAHgOwI3T.png](docs/screenshots/archive/Amstrad%20PC%202086/86Box_1yAHgOwI3T.png)
+![Intel 486 / MS-DOS 6.22 Screenshot_20261204_014024.png](docs/screenshots/archive-v3.0.0/486/Screenshot_20261204_014024.png)
 
-![Amstrad PC 2086/86Box_3GZvJwFZya.png](docs/screenshots/archive/Amstrad%20PC%202086/86Box_3GZvJwFZya.png)
+![Intel 486 / MS-DOS 6.22 Screenshot_20261204_014028.png](docs/screenshots/archive-v3.0.0/486/Screenshot_20261204_014028.png)
 
-![Amstrad PC 2086/86Box_6OyfQYkmBl.png](docs/screenshots/archive/Amstrad%20PC%202086/86Box_6OyfQYkmBl.png)
+![Intel 486 / MS-DOS 6.22 Screenshot_20261204_014031.png](docs/screenshots/archive-v3.0.0/486/Screenshot_20261204_014031.png)
 
-![Amstrad PC 2086/86Box_At8LbqfYo6.png](docs/screenshots/archive/Amstrad%20PC%202086/86Box_At8LbqfYo6.png)
+![Intel 486 / MS-DOS 6.22 Screenshot_20261204_014404.png](docs/screenshots/archive-v3.0.0/486/Screenshot_20261204_014404.png)
 
-![Amstrad PC 2086/86Box_BkqZM2Q5CA.png](docs/screenshots/archive/Amstrad%20PC%202086/86Box_BkqZM2Q5CA.png)
+![Intel 486 / MS-DOS 6.22 Screenshot_20261204_014411.png](docs/screenshots/archive-v3.0.0/486/Screenshot_20261204_014411.png)
 
-![Amstrad PC 2086/86Box_FRlhSxnOCS.png](docs/screenshots/archive/Amstrad%20PC%202086/86Box_FRlhSxnOCS.png)
+![Intel 486 / MS-DOS 6.22 Screenshot_20261204_014421.png](docs/screenshots/archive-v3.0.0/486/Screenshot_20261204_014421.png)
 
-![Amstrad PC 2086/86Box_FyPrtOzVmw.png](docs/screenshots/archive/Amstrad%20PC%202086/86Box_FyPrtOzVmw.png)
+![Intel 486 / MS-DOS 6.22 Screenshot_20261204_014429.png](docs/screenshots/archive-v3.0.0/486/Screenshot_20261204_014429.png)
 
-![Amstrad PC 2086/86Box_GuCDupW7Vb.png](docs/screenshots/archive/Amstrad%20PC%202086/86Box_GuCDupW7Vb.png)
+![Intel 486 / MS-DOS 6.22 Screenshot_20261204_014439.png](docs/screenshots/archive-v3.0.0/486/Screenshot_20261204_014439.png)
 
-![Amstrad PC 2086/86Box_KUMvXArICC.png](docs/screenshots/archive/Amstrad%20PC%202086/86Box_KUMvXArICC.png)
+![Intel 486 / MS-DOS 6.22 Screenshot_20261204_014449.png](docs/screenshots/archive-v3.0.0/486/Screenshot_20261204_014449.png)
 
-![Amstrad PC 2086/86Box_LfEG2Exet2.png](docs/screenshots/archive/Amstrad%20PC%202086/86Box_LfEG2Exet2.png)
+![Intel 486 / MS-DOS 6.22 Screenshot_20261204_014452.png](docs/screenshots/archive-v3.0.0/486/Screenshot_20261204_014452.png)
 
-![Amstrad PC 2086/86Box_Lzzl9iCBYS.png](docs/screenshots/archive/Amstrad%20PC%202086/86Box_Lzzl9iCBYS.png)
+![Intel 486 / MS-DOS 6.22 Screenshot_20261204_014526.png](docs/screenshots/archive-v3.0.0/486/Screenshot_20261204_014526.png)
 
-![Amstrad PC 2086/86Box_NL7y2rRb7W.png](docs/screenshots/archive/Amstrad%20PC%202086/86Box_NL7y2rRb7W.png)
+![Intel 486 / MS-DOS 6.22 Screenshot_20261204_014530.png](docs/screenshots/archive-v3.0.0/486/Screenshot_20261204_014530.png)
 
-![Amstrad PC 2086/86Box_PUO7rGXUyP.png](docs/screenshots/archive/Amstrad%20PC%202086/86Box_PUO7rGXUyP.png)
+![Intel 486 / MS-DOS 6.22 Screenshot_20261204_014547.png](docs/screenshots/archive-v3.0.0/486/Screenshot_20261204_014547.png)
 
-![Amstrad PC 2086/86Box_UK7UV2wdJ2.png](docs/screenshots/archive/Amstrad%20PC%202086/86Box_UK7UV2wdJ2.png)
+![Intel 486 / MS-DOS 6.22 Screenshot_20261204_014551.png](docs/screenshots/archive-v3.0.0/486/Screenshot_20261204_014551.png)
 
-![Amstrad PC 2086/86Box_a7axMh3YZD.png](docs/screenshots/archive/Amstrad%20PC%202086/86Box_a7axMh3YZD.png)
+![Intel 486 / MS-DOS 6.22 Screenshot_20261204_014558.png](docs/screenshots/archive-v3.0.0/486/Screenshot_20261204_014558.png)
 
-![Amstrad PC 2086/86Box_co3MBcVVL7.png](docs/screenshots/archive/Amstrad%20PC%202086/86Box_co3MBcVVL7.png)
+![Intel 486 / MS-DOS 6.22 Screenshot_20261204_014615.png](docs/screenshots/archive-v3.0.0/486/Screenshot_20261204_014615.png)
 
-![Amstrad PC 2086/86Box_dQJ0RIA1kQ.png](docs/screenshots/archive/Amstrad%20PC%202086/86Box_dQJ0RIA1kQ.png)
+![Intel 486 / MS-DOS 6.22 Screenshot_20261204_014622.png](docs/screenshots/archive-v3.0.0/486/Screenshot_20261204_014622.png)
 
-![Amstrad PC 2086/86Box_daMSN9lskU.png](docs/screenshots/archive/Amstrad%20PC%202086/86Box_daMSN9lskU.png)
+![Intel 486 / MS-DOS 6.22 Screenshot_20261204_014637.png](docs/screenshots/archive-v3.0.0/486/Screenshot_20261204_014637.png)
 
-![Amstrad PC 2086/86Box_gFO3mFWrXE.png](docs/screenshots/archive/Amstrad%20PC%202086/86Box_gFO3mFWrXE.png)
+![Intel 486 / MS-DOS 6.22 Screenshot_20261204_014638.png](docs/screenshots/archive-v3.0.0/486/Screenshot_20261204_014638.png)
 
-![Amstrad PC 2086/86Box_nXaK1FMgxA.png](docs/screenshots/archive/Amstrad%20PC%202086/86Box_nXaK1FMgxA.png)
+![Intel 486 / MS-DOS 6.22 Screenshot_20261204_014645.png](docs/screenshots/archive-v3.0.0/486/Screenshot_20261204_014645.png)
 
-![Amstrad PC 2086/86Box_nfaZEJKck4.png](docs/screenshots/archive/Amstrad%20PC%202086/86Box_nfaZEJKck4.png)
+![Intel 486 / MS-DOS 6.22 Screenshot_20261204_014703.png](docs/screenshots/archive-v3.0.0/486/Screenshot_20261204_014703.png)
 
-![Amstrad PC 2086/86Box_qkbm7TnbuV.png](docs/screenshots/archive/Amstrad%20PC%202086/86Box_qkbm7TnbuV.png)
+![Intel 486 / MS-DOS 6.22 Screenshot_20261204_014754.png](docs/screenshots/archive-v3.0.0/486/Screenshot_20261204_014754.png)
 
-![Amstrad PC 2086/86Box_skS4wMpD3h.png](docs/screenshots/archive/Amstrad%20PC%202086/86Box_skS4wMpD3h.png)
+![Intel 486 / MS-DOS 6.22 Screenshot_20261204_014828.png](docs/screenshots/archive-v3.0.0/486/Screenshot_20261204_014828.png)
 
-![Amstrad PC 2086/86Box_sxTknjia9h.png](docs/screenshots/archive/Amstrad%20PC%202086/86Box_sxTknjia9h.png)
+![Intel 486 / MS-DOS 6.22 Screenshot_20261204_014842.png](docs/screenshots/archive-v3.0.0/486/Screenshot_20261204_014842.png)
+
+![Intel 486 / MS-DOS 6.22 Screenshot_20261204_014900.png](docs/screenshots/archive-v3.0.0/486/Screenshot_20261204_014900.png)
+
+![Intel 486 / MS-DOS 6.22 Screenshot_20261204_014926.png](docs/screenshots/archive-v3.0.0/486/Screenshot_20261204_014926.png)
+
+![Intel 486 / MS-DOS 6.22 Screenshot_20261204_014937.png](docs/screenshots/archive-v3.0.0/486/Screenshot_20261204_014937.png)
+
+![Intel 486 / MS-DOS 6.22 Screenshot_20261204_015126.png](docs/screenshots/archive-v3.0.0/486/Screenshot_20261204_015126.png)
+
+![Intel 486 / MS-DOS 6.22 Screenshot_20261204_015508.png](docs/screenshots/archive-v3.0.0/486/Screenshot_20261204_015508.png)
+
+![Intel 486 / MS-DOS 6.22 Screenshot_20261204_015520.png](docs/screenshots/archive-v3.0.0/486/Screenshot_20261204_015520.png)
+
+![Intel 486 / MS-DOS 6.22 Screenshot_20261204_015528.png](docs/screenshots/archive-v3.0.0/486/Screenshot_20261204_015528.png)
+
+![Intel 486 / MS-DOS 6.22 Screenshot_20261204_015535.png](docs/screenshots/archive-v3.0.0/486/Screenshot_20261204_015535.png)
+
+</details>
+
+### Amstrad PC2086
+
+<details>
+<summary>Show all 26 screenshots</summary>
+
+![Amstrad PC2086 Screenshot_20261204_013134.png](docs/screenshots/archive-v3.0.0/amstrad-pc2086/Screenshot_20261204_013134.png)
+
+![Amstrad PC2086 Screenshot_20261204_013137.png](docs/screenshots/archive-v3.0.0/amstrad-pc2086/Screenshot_20261204_013137.png)
+
+![Amstrad PC2086 Screenshot_20261204_013141.png](docs/screenshots/archive-v3.0.0/amstrad-pc2086/Screenshot_20261204_013141.png)
+
+![Amstrad PC2086 Screenshot_20261204_013153.png](docs/screenshots/archive-v3.0.0/amstrad-pc2086/Screenshot_20261204_013153.png)
+
+![Amstrad PC2086 Screenshot_20261204_013225.png](docs/screenshots/archive-v3.0.0/amstrad-pc2086/Screenshot_20261204_013225.png)
+
+![Amstrad PC2086 Screenshot_20261204_013234.png](docs/screenshots/archive-v3.0.0/amstrad-pc2086/Screenshot_20261204_013234.png)
+
+![Amstrad PC2086 Screenshot_20261204_013236.png](docs/screenshots/archive-v3.0.0/amstrad-pc2086/Screenshot_20261204_013236.png)
+
+![Amstrad PC2086 Screenshot_20261204_013247.png](docs/screenshots/archive-v3.0.0/amstrad-pc2086/Screenshot_20261204_013247.png)
+
+![Amstrad PC2086 Screenshot_20261204_013309.png](docs/screenshots/archive-v3.0.0/amstrad-pc2086/Screenshot_20261204_013309.png)
+
+![Amstrad PC2086 Screenshot_20261204_013315.png](docs/screenshots/archive-v3.0.0/amstrad-pc2086/Screenshot_20261204_013315.png)
+
+![Amstrad PC2086 Screenshot_20261204_013320.png](docs/screenshots/archive-v3.0.0/amstrad-pc2086/Screenshot_20261204_013320.png)
+
+![Amstrad PC2086 Screenshot_20261204_013328.png](docs/screenshots/archive-v3.0.0/amstrad-pc2086/Screenshot_20261204_013328.png)
+
+![Amstrad PC2086 Screenshot_20261204_013332.png](docs/screenshots/archive-v3.0.0/amstrad-pc2086/Screenshot_20261204_013332.png)
+
+![Amstrad PC2086 Screenshot_20261204_013334.png](docs/screenshots/archive-v3.0.0/amstrad-pc2086/Screenshot_20261204_013334.png)
+
+![Amstrad PC2086 Screenshot_20261204_013344.png](docs/screenshots/archive-v3.0.0/amstrad-pc2086/Screenshot_20261204_013344.png)
+
+![Amstrad PC2086 Screenshot_20261204_013349.png](docs/screenshots/archive-v3.0.0/amstrad-pc2086/Screenshot_20261204_013349.png)
+
+![Amstrad PC2086 Screenshot_20261204_013403.png](docs/screenshots/archive-v3.0.0/amstrad-pc2086/Screenshot_20261204_013403.png)
+
+![Amstrad PC2086 Screenshot_20261204_013411.png](docs/screenshots/archive-v3.0.0/amstrad-pc2086/Screenshot_20261204_013411.png)
+
+![Amstrad PC2086 Screenshot_20261204_013417.png](docs/screenshots/archive-v3.0.0/amstrad-pc2086/Screenshot_20261204_013417.png)
+
+![Amstrad PC2086 Screenshot_20261204_013422.png](docs/screenshots/archive-v3.0.0/amstrad-pc2086/Screenshot_20261204_013422.png)
+
+![Amstrad PC2086 Screenshot_20261204_013533.png](docs/screenshots/archive-v3.0.0/amstrad-pc2086/Screenshot_20261204_013533.png)
+
+![Amstrad PC2086 Screenshot_20261204_013555.png](docs/screenshots/archive-v3.0.0/amstrad-pc2086/Screenshot_20261204_013555.png)
+
+![Amstrad PC2086 Screenshot_20261204_013941.png](docs/screenshots/archive-v3.0.0/amstrad-pc2086/Screenshot_20261204_013941.png)
+
+![Amstrad PC2086 Screenshot_20261204_013944.png](docs/screenshots/archive-v3.0.0/amstrad-pc2086/Screenshot_20261204_013944.png)
+
+![Amstrad PC2086 Screenshot_20261204_013946.png](docs/screenshots/archive-v3.0.0/amstrad-pc2086/Screenshot_20261204_013946.png)
+
+![Amstrad PC2086 Screenshot_20261204_013957.png](docs/screenshots/archive-v3.0.0/amstrad-pc2086/Screenshot_20261204_013957.png)
 
 </details>
 
 ### IBM PC AT Model 5170
 
 <details>
-<summary>Show all screenshots</summary>
+<summary>Show all 28 screenshots</summary>
 
-![IBM PC AT Model 5170/86Box_3NJ0MLLXbr.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_3NJ0MLLXbr.png)
+![IBM PC AT Model 5170 Screenshot_20261204_010503.png](docs/screenshots/archive-v3.0.0/ibm-at-5170/Screenshot_20261204_010503.png)
 
-![IBM PC AT Model 5170/86Box_4jy1ITptHN.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_4jy1ITptHN.png)
+![IBM PC AT Model 5170 Screenshot_20261204_010507.png](docs/screenshots/archive-v3.0.0/ibm-at-5170/Screenshot_20261204_010507.png)
 
-![IBM PC AT Model 5170/86Box_BSnLoBR4Mw.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_BSnLoBR4Mw.png)
+![IBM PC AT Model 5170 Screenshot_20261204_010509.png](docs/screenshots/archive-v3.0.0/ibm-at-5170/Screenshot_20261204_010509.png)
 
-![IBM PC AT Model 5170/86Box_CsuiI99K9C.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_CsuiI99K9C.png)
+![IBM PC AT Model 5170 Screenshot_20261204_010514.png](docs/screenshots/archive-v3.0.0/ibm-at-5170/Screenshot_20261204_010514.png)
 
-![IBM PC AT Model 5170/86Box_DHQN1E8Jro.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_DHQN1E8Jro.png)
+![IBM PC AT Model 5170 Screenshot_20261204_010601.png](docs/screenshots/archive-v3.0.0/ibm-at-5170/Screenshot_20261204_010601.png)
 
-![IBM PC AT Model 5170/86Box_FAUOWCTQZd.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_FAUOWCTQZd.png)
+![IBM PC AT Model 5170 Screenshot_20261204_010622.png](docs/screenshots/archive-v3.0.0/ibm-at-5170/Screenshot_20261204_010622.png)
 
-![IBM PC AT Model 5170/86Box_G7JCpD6MQE.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_G7JCpD6MQE.png)
+![IBM PC AT Model 5170 Screenshot_20261204_010625.png](docs/screenshots/archive-v3.0.0/ibm-at-5170/Screenshot_20261204_010625.png)
 
-![IBM PC AT Model 5170/86Box_H5nuYj3V8t.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_H5nuYj3V8t.png)
+![IBM PC AT Model 5170 Screenshot_20261204_010654.png](docs/screenshots/archive-v3.0.0/ibm-at-5170/Screenshot_20261204_010654.png)
 
-![IBM PC AT Model 5170/86Box_HUJ2KfS3LR.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_HUJ2KfS3LR.png)
+![IBM PC AT Model 5170 Screenshot_20261204_010707.png](docs/screenshots/archive-v3.0.0/ibm-at-5170/Screenshot_20261204_010707.png)
 
-![IBM PC AT Model 5170/86Box_Jd2ZdCl4VT.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_Jd2ZdCl4VT.png)
+![IBM PC AT Model 5170 Screenshot_20261204_010721.png](docs/screenshots/archive-v3.0.0/ibm-at-5170/Screenshot_20261204_010721.png)
 
-![IBM PC AT Model 5170/86Box_LShZhOfR1E.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_LShZhOfR1E.png)
+![IBM PC AT Model 5170 Screenshot_20261204_010738.png](docs/screenshots/archive-v3.0.0/ibm-at-5170/Screenshot_20261204_010738.png)
 
-![IBM PC AT Model 5170/86Box_LXeAjqfc23.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_LXeAjqfc23.png)
+![IBM PC AT Model 5170 Screenshot_20261204_010747.png](docs/screenshots/archive-v3.0.0/ibm-at-5170/Screenshot_20261204_010747.png)
 
-![IBM PC AT Model 5170/86Box_NVxLRysFOz.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_NVxLRysFOz.png)
+![IBM PC AT Model 5170 Screenshot_20261204_011251.png](docs/screenshots/archive-v3.0.0/ibm-at-5170/Screenshot_20261204_011251.png)
 
-![IBM PC AT Model 5170/86Box_Oa1fBmG4Gk.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_Oa1fBmG4Gk.png)
+![IBM PC AT Model 5170 Screenshot_20261204_011253.png](docs/screenshots/archive-v3.0.0/ibm-at-5170/Screenshot_20261204_011253.png)
 
-![IBM PC AT Model 5170/86Box_P1Sobjfu8S.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_P1Sobjfu8S.png)
+![IBM PC AT Model 5170 Screenshot_20261204_011254.png](docs/screenshots/archive-v3.0.0/ibm-at-5170/Screenshot_20261204_011254.png)
 
-![IBM PC AT Model 5170/86Box_VCsYU4xKg6.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_VCsYU4xKg6.png)
+![IBM PC AT Model 5170 Screenshot_20261204_011256.png](docs/screenshots/archive-v3.0.0/ibm-at-5170/Screenshot_20261204_011256.png)
 
-![IBM PC AT Model 5170/86Box_VzN5sslMWD.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_VzN5sslMWD.png)
+![IBM PC AT Model 5170 Screenshot_20261204_011259.png](docs/screenshots/archive-v3.0.0/ibm-at-5170/Screenshot_20261204_011259.png)
 
-![IBM PC AT Model 5170/86Box_XFnwSUcNo9.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_XFnwSUcNo9.png)
+![IBM PC AT Model 5170 Screenshot_20261204_011306.png](docs/screenshots/archive-v3.0.0/ibm-at-5170/Screenshot_20261204_011306.png)
 
-![IBM PC AT Model 5170/86Box_Z1cmEEDVu8.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_Z1cmEEDVu8.png)
+![IBM PC AT Model 5170 Screenshot_20261204_011312.png](docs/screenshots/archive-v3.0.0/ibm-at-5170/Screenshot_20261204_011312.png)
 
-![IBM PC AT Model 5170/86Box_ajROs0ixkh.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_ajROs0ixkh.png)
+![IBM PC AT Model 5170 Screenshot_20261204_012930.png](docs/screenshots/archive-v3.0.0/ibm-at-5170/Screenshot_20261204_012930.png)
 
-![IBM PC AT Model 5170/86Box_b1w063QYew.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_b1w063QYew.png)
+![IBM PC AT Model 5170 Screenshot_20261204_012938.png](docs/screenshots/archive-v3.0.0/ibm-at-5170/Screenshot_20261204_012938.png)
 
-![IBM PC AT Model 5170/86Box_bzbdehl9VC.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_bzbdehl9VC.png)
+![IBM PC AT Model 5170 Screenshot_20261204_013005.png](docs/screenshots/archive-v3.0.0/ibm-at-5170/Screenshot_20261204_013005.png)
 
-![IBM PC AT Model 5170/86Box_dYXDGU7S59.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_dYXDGU7S59.png)
+![IBM PC AT Model 5170 Screenshot_20261204_013015.png](docs/screenshots/archive-v3.0.0/ibm-at-5170/Screenshot_20261204_013015.png)
 
-![IBM PC AT Model 5170/86Box_e52osFb6km.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_e52osFb6km.png)
+![IBM PC AT Model 5170 Screenshot_20261204_013019.png](docs/screenshots/archive-v3.0.0/ibm-at-5170/Screenshot_20261204_013019.png)
 
-![IBM PC AT Model 5170/86Box_hbaNqS0JB5.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_hbaNqS0JB5.png)
+![IBM PC AT Model 5170 Screenshot_20261204_013039.png](docs/screenshots/archive-v3.0.0/ibm-at-5170/Screenshot_20261204_013039.png)
 
-![IBM PC AT Model 5170/86Box_jAtigIHelG.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_jAtigIHelG.png)
+![IBM PC AT Model 5170 Screenshot_20261204_013055.png](docs/screenshots/archive-v3.0.0/ibm-at-5170/Screenshot_20261204_013055.png)
 
-![IBM PC AT Model 5170/86Box_jXOITIUxyB.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_jXOITIUxyB.png)
+![IBM PC AT Model 5170 Screenshot_20261204_013059.png](docs/screenshots/archive-v3.0.0/ibm-at-5170/Screenshot_20261204_013059.png)
 
-![IBM PC AT Model 5170/86Box_qTKwBWIsc3.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_qTKwBWIsc3.png)
-
-![IBM PC AT Model 5170/86Box_tcI1eOSSCQ.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_tcI1eOSSCQ.png)
-
-![IBM PC AT Model 5170/86Box_uLsB3AsmKL.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_uLsB3AsmKL.png)
-
-![IBM PC AT Model 5170/86Box_w1BmKVxbcp.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_w1BmKVxbcp.png)
-
-![IBM PC AT Model 5170/86Box_w4zBqkjs4p.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_w4zBqkjs4p.png)
-
-![IBM PC AT Model 5170/86Box_wXcwrtgEZh.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_wXcwrtgEZh.png)
-
-![IBM PC AT Model 5170/86Box_zuGKcKXTkA.png](docs/screenshots/archive/IBM%20PC%20AT%20Model%205170/86Box_zuGKcKXTkA.png)
+![IBM PC AT Model 5170 Screenshot_20261204_013108.png](docs/screenshots/archive-v3.0.0/ibm-at-5170/Screenshot_20261204_013108.png)
 
 </details>
 
-### IBM PC Model 5150 1982
+### IBM PC 5150
 
 <details>
-<summary>Show all screenshots</summary>
+<summary>Show all 14 screenshots</summary>
 
-![IBM PC Model 5150 1982/86Box_0fYKc0mh8w.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/86Box_0fYKc0mh8w.png)
+![IBM PC 5150 Screenshot_20261204_004220.png](docs/screenshots/archive-v3.0.0/ibm-pc5150/Screenshot_20261204_004220.png)
 
-![IBM PC Model 5150 1982/86Box_69Do6a0NLT.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/86Box_69Do6a0NLT.png)
+![IBM PC 5150 Screenshot_20261204_004227.png](docs/screenshots/archive-v3.0.0/ibm-pc5150/Screenshot_20261204_004227.png)
 
-![IBM PC Model 5150 1982/86Box_6mjjFggY5p.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/86Box_6mjjFggY5p.png)
+![IBM PC 5150 Screenshot_20261204_004231.png](docs/screenshots/archive-v3.0.0/ibm-pc5150/Screenshot_20261204_004231.png)
 
-![IBM PC Model 5150 1982/86Box_AVDMyVm7ir.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/86Box_AVDMyVm7ir.png)
+![IBM PC 5150 Screenshot_20261204_004924.png](docs/screenshots/archive-v3.0.0/ibm-pc5150/Screenshot_20261204_004924.png)
 
-![IBM PC Model 5150 1982/86Box_EExveYF3lj.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/86Box_EExveYF3lj.png)
+![IBM PC 5150 Screenshot_20261204_004936.png](docs/screenshots/archive-v3.0.0/ibm-pc5150/Screenshot_20261204_004936.png)
 
-![IBM PC Model 5150 1982/86Box_GljA8Oz0VP.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/86Box_GljA8Oz0VP.png)
+![IBM PC 5150 Screenshot_20261204_005019.png](docs/screenshots/archive-v3.0.0/ibm-pc5150/Screenshot_20261204_005019.png)
 
-![IBM PC Model 5150 1982/86Box_I4NZlXekmf.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/86Box_I4NZlXekmf.png)
+![IBM PC 5150 Screenshot_20261204_005045.png](docs/screenshots/archive-v3.0.0/ibm-pc5150/Screenshot_20261204_005045.png)
 
-![IBM PC Model 5150 1982/86Box_KUIIxmyM13.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/86Box_KUIIxmyM13.png)
+![IBM PC 5150 Screenshot_20261204_005100.png](docs/screenshots/archive-v3.0.0/ibm-pc5150/Screenshot_20261204_005100.png)
 
-![IBM PC Model 5150 1982/86Box_McGbkaZXpd.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/86Box_McGbkaZXpd.png)
+![IBM PC 5150 Screenshot_20261204_005228.png](docs/screenshots/archive-v3.0.0/ibm-pc5150/Screenshot_20261204_005228.png)
 
-![IBM PC Model 5150 1982/86Box_UmwRehtXmG.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/86Box_UmwRehtXmG.png)
+![IBM PC 5150 Screenshot_20261204_005231.png](docs/screenshots/archive-v3.0.0/ibm-pc5150/Screenshot_20261204_005231.png)
 
-![IBM PC Model 5150 1982/86Box_aWCNLB1HkS.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/86Box_aWCNLB1HkS.png)
+![IBM PC 5150 Screenshot_20261204_005235.png](docs/screenshots/archive-v3.0.0/ibm-pc5150/Screenshot_20261204_005235.png)
 
-![IBM PC Model 5150 1982/86Box_jxl9yq9WgR.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/86Box_jxl9yq9WgR.png)
+![IBM PC 5150 Screenshot_20261204_005243.png](docs/screenshots/archive-v3.0.0/ibm-pc5150/Screenshot_20261204_005243.png)
 
-![IBM PC Model 5150 1982/86Box_ki7taUrWOF.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/86Box_ki7taUrWOF.png)
+![IBM PC 5150 Screenshot_20261204_005417.png](docs/screenshots/archive-v3.0.0/ibm-pc5150/Screenshot_20261204_005417.png)
 
-![IBM PC Model 5150 1982/86Box_mUL9ariiOv.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/86Box_mUL9ariiOv.png)
-
-![IBM PC Model 5150 1982/86Box_oZVXtH35ma.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/86Box_oZVXtH35ma.png)
-
-![IBM PC Model 5150 1982/86Box_obLwwk4SI2.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/86Box_obLwwk4SI2.png)
-
-![IBM PC Model 5150 1982/86Box_rr4HuVoIb5.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/86Box_rr4HuVoIb5.png)
-
-![IBM PC Model 5150 1982/86Box_vOIeeakGZM.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/86Box_vOIeeakGZM.png)
-
-![IBM PC Model 5150 1982/86Box_vSMRms8Afk.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/86Box_vSMRms8Afk.png)
-
-![IBM PC Model 5150 1982/86Box_y3HnFt86XA.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/86Box_y3HnFt86XA.png)
-
-![IBM PC Model 5150 1982/MicroWeb as Expanded Memory Needed/86Box_9gTGwur0xB.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/MicroWeb%20as%20Expanded%20Memory%20Needed/86Box_9gTGwur0xB.png)
-
-![IBM PC Model 5150 1982/MicroWeb as Expanded Memory Needed/86Box_GSWHAiVM4X.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/MicroWeb%20as%20Expanded%20Memory%20Needed/86Box_GSWHAiVM4X.png)
-
-![IBM PC Model 5150 1982/MicroWeb as Expanded Memory Needed/86Box_HIuccRGTc5.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/MicroWeb%20as%20Expanded%20Memory%20Needed/86Box_HIuccRGTc5.png)
-
-![IBM PC Model 5150 1982/MicroWeb as Expanded Memory Needed/86Box_HeVU6d7ZVx.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/MicroWeb%20as%20Expanded%20Memory%20Needed/86Box_HeVU6d7ZVx.png)
-
-![IBM PC Model 5150 1982/MicroWeb as Expanded Memory Needed/86Box_Qm7mFMd7e5.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/MicroWeb%20as%20Expanded%20Memory%20Needed/86Box_Qm7mFMd7e5.png)
-
-![IBM PC Model 5150 1982/MicroWeb as Expanded Memory Needed/86Box_aUKwsZgiK1.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/MicroWeb%20as%20Expanded%20Memory%20Needed/86Box_aUKwsZgiK1.png)
-
-![IBM PC Model 5150 1982/MicroWeb as Expanded Memory Needed/86Box_jho9jLciPE.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/MicroWeb%20as%20Expanded%20Memory%20Needed/86Box_jho9jLciPE.png)
-
-![IBM PC Model 5150 1982/MicroWeb as Expanded Memory Needed/86Box_r4pDLzvVQ0.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/MicroWeb%20as%20Expanded%20Memory%20Needed/86Box_r4pDLzvVQ0.png)
-
-![IBM PC Model 5150 1982/MicroWeb as Expanded Memory Needed/86Box_tuDgQyCJM8.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/MicroWeb%20as%20Expanded%20Memory%20Needed/86Box_tuDgQyCJM8.png)
-
-![IBM PC Model 5150 1982/MicroWeb as Expanded Memory Needed/86Box_uJ8x3FildI.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/MicroWeb%20as%20Expanded%20Memory%20Needed/86Box_uJ8x3FildI.png)
-
-![IBM PC Model 5150 1982/MicroWeb as Expanded Memory Needed/Directly connecting to microweb just configuring MTCP SET/86Box_1EVulC8jn7.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/MicroWeb%20as%20Expanded%20Memory%20Needed/Directly%20connecting%20to%20microweb%20just%20configuring%20MTCP%20SET/86Box_1EVulC8jn7.png)
-
-![IBM PC Model 5150 1982/MicroWeb as Expanded Memory Needed/Directly connecting to microweb just configuring MTCP SET/86Box_NXyGWqGQmj.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/MicroWeb%20as%20Expanded%20Memory%20Needed/Directly%20connecting%20to%20microweb%20just%20configuring%20MTCP%20SET/86Box_NXyGWqGQmj.png)
-
-![IBM PC Model 5150 1982/MicroWeb as Expanded Memory Needed/Directly connecting to microweb just configuring MTCP SET/86Box_o2Mb5ns79k.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/MicroWeb%20as%20Expanded%20Memory%20Needed/Directly%20connecting%20to%20microweb%20just%20configuring%20MTCP%20SET/86Box_o2Mb5ns79k.png)
-
-![IBM PC Model 5150 1982/MicroWeb as Expanded Memory Needed/Microweb Problem with RetroSLIP, SLIPPER & MTCP/86Box_AGmxj2oPbx.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/MicroWeb%20as%20Expanded%20Memory%20Needed/Microweb%20Problem%20with%20RetroSLIP,%20SLIPPER%20&%20MTCP/86Box_AGmxj2oPbx.png)
-
-![IBM PC Model 5150 1982/MicroWeb as Expanded Memory Needed/Microweb Problem with RetroSLIP, SLIPPER & MTCP/86Box_CsnloMaxz8.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/MicroWeb%20as%20Expanded%20Memory%20Needed/Microweb%20Problem%20with%20RetroSLIP,%20SLIPPER%20&%20MTCP/86Box_CsnloMaxz8.png)
-
-![IBM PC Model 5150 1982/MicroWeb as Expanded Memory Needed/Microweb Problem with RetroSLIP, SLIPPER & MTCP/86Box_KFjCNpXz3L.png](docs/screenshots/archive/IBM%20PC%20Model%205150%201982/MicroWeb%20as%20Expanded%20Memory%20Needed/Microweb%20Problem%20with%20RetroSLIP,%20SLIPPER%20&%20MTCP/86Box_KFjCNpXz3L.png)
+![IBM PC 5150 Screenshot_20261204_005512.png](docs/screenshots/archive-v3.0.0/ibm-pc5150/Screenshot_20261204_005512.png)
 
 </details>
 
 ### IBM PCjr
 
 <details>
-<summary>Show all screenshots</summary>
+<summary>Show all 22 screenshots</summary>
 
-![IBM PCjr/86Box_3pCaGehmXx.png](docs/screenshots/archive/IBM%20PCjr/86Box_3pCaGehmXx.png)
+![IBM PCjr Screenshot_20261204_011550.png](docs/screenshots/archive-v3.0.0/ibm-pcjr/Screenshot_20261204_011550.png)
 
-![IBM PCjr/86Box_6YvZGygN2D.png](docs/screenshots/archive/IBM%20PCjr/86Box_6YvZGygN2D.png)
+![IBM PCjr Screenshot_20261204_011554.png](docs/screenshots/archive-v3.0.0/ibm-pcjr/Screenshot_20261204_011554.png)
 
-![IBM PCjr/86Box_Bc38YAvMrj.png](docs/screenshots/archive/IBM%20PCjr/86Box_Bc38YAvMrj.png)
+![IBM PCjr Screenshot_20261204_011559.png](docs/screenshots/archive-v3.0.0/ibm-pcjr/Screenshot_20261204_011559.png)
 
-![IBM PCjr/86Box_Be6pRyWBg8.png](docs/screenshots/archive/IBM%20PCjr/86Box_Be6pRyWBg8.png)
+![IBM PCjr Screenshot_20261204_011702.png](docs/screenshots/archive-v3.0.0/ibm-pcjr/Screenshot_20261204_011702.png)
 
-![IBM PCjr/86Box_Ff0NHEzu2I.png](docs/screenshots/archive/IBM%20PCjr/86Box_Ff0NHEzu2I.png)
+![IBM PCjr Screenshot_20261204_011721.png](docs/screenshots/archive-v3.0.0/ibm-pcjr/Screenshot_20261204_011721.png)
 
-![IBM PCjr/86Box_FwMPSQhNyg.png](docs/screenshots/archive/IBM%20PCjr/86Box_FwMPSQhNyg.png)
+![IBM PCjr Screenshot_20261204_011737.png](docs/screenshots/archive-v3.0.0/ibm-pcjr/Screenshot_20261204_011737.png)
 
-![IBM PCjr/86Box_M0xNLzQoBF.png](docs/screenshots/archive/IBM%20PCjr/86Box_M0xNLzQoBF.png)
+![IBM PCjr Screenshot_20261204_011750.png](docs/screenshots/archive-v3.0.0/ibm-pcjr/Screenshot_20261204_011750.png)
 
-![IBM PCjr/86Box_N3i4dgN7Km.png](docs/screenshots/archive/IBM%20PCjr/86Box_N3i4dgN7Km.png)
+![IBM PCjr Screenshot_20261204_011753.png](docs/screenshots/archive-v3.0.0/ibm-pcjr/Screenshot_20261204_011753.png)
 
-![IBM PCjr/86Box_RMdjwMxbvf.png](docs/screenshots/archive/IBM%20PCjr/86Box_RMdjwMxbvf.png)
+![IBM PCjr Screenshot_20261204_011823.png](docs/screenshots/archive-v3.0.0/ibm-pcjr/Screenshot_20261204_011823.png)
 
-![IBM PCjr/86Box_Uv4mISor1W.png](docs/screenshots/archive/IBM%20PCjr/86Box_Uv4mISor1W.png)
+![IBM PCjr Screenshot_20261204_011840.png](docs/screenshots/archive-v3.0.0/ibm-pcjr/Screenshot_20261204_011840.png)
 
-![IBM PCjr/86Box_WI8bdT6Pzx.png](docs/screenshots/archive/IBM%20PCjr/86Box_WI8bdT6Pzx.png)
+![IBM PCjr Screenshot_20261204_011955.png](docs/screenshots/archive-v3.0.0/ibm-pcjr/Screenshot_20261204_011955.png)
 
-![IBM PCjr/86Box_cCYvGBIbZi.png](docs/screenshots/archive/IBM%20PCjr/86Box_cCYvGBIbZi.png)
+![IBM PCjr Screenshot_20261204_012005.png](docs/screenshots/archive-v3.0.0/ibm-pcjr/Screenshot_20261204_012005.png)
 
-![IBM PCjr/86Box_iusGkRnUby.png](docs/screenshots/archive/IBM%20PCjr/86Box_iusGkRnUby.png)
+![IBM PCjr Screenshot_20261204_012019.png](docs/screenshots/archive-v3.0.0/ibm-pcjr/Screenshot_20261204_012019.png)
 
-![IBM PCjr/86Box_kGRQ8EGarA.png](docs/screenshots/archive/IBM%20PCjr/86Box_kGRQ8EGarA.png)
+![IBM PCjr Screenshot_20261204_012027.png](docs/screenshots/archive-v3.0.0/ibm-pcjr/Screenshot_20261204_012027.png)
 
-![IBM PCjr/86Box_n2BI2YcuZV.png](docs/screenshots/archive/IBM%20PCjr/86Box_n2BI2YcuZV.png)
+![IBM PCjr Screenshot_20261204_012048.png](docs/screenshots/archive-v3.0.0/ibm-pcjr/Screenshot_20261204_012048.png)
 
-![IBM PCjr/86Box_plzH2fgS42.png](docs/screenshots/archive/IBM%20PCjr/86Box_plzH2fgS42.png)
+![IBM PCjr Screenshot_20261204_012102.png](docs/screenshots/archive-v3.0.0/ibm-pcjr/Screenshot_20261204_012102.png)
 
-![IBM PCjr/86Box_qBjlBcPvNM.png](docs/screenshots/archive/IBM%20PCjr/86Box_qBjlBcPvNM.png)
+![IBM PCjr Screenshot_20261204_012108.png](docs/screenshots/archive-v3.0.0/ibm-pcjr/Screenshot_20261204_012108.png)
 
-![IBM PCjr/86Box_qncctRhgdF.png](docs/screenshots/archive/IBM%20PCjr/86Box_qncctRhgdF.png)
+![IBM PCjr Screenshot_20261204_012406.png](docs/screenshots/archive-v3.0.0/ibm-pcjr/Screenshot_20261204_012406.png)
 
-![IBM PCjr/86Box_sjwAdHxXLN.png](docs/screenshots/archive/IBM%20PCjr/86Box_sjwAdHxXLN.png)
+![IBM PCjr Screenshot_20261204_012411.png](docs/screenshots/archive-v3.0.0/ibm-pcjr/Screenshot_20261204_012411.png)
 
-![IBM PCjr/86Box_xklDvAqwpc.png](docs/screenshots/archive/IBM%20PCjr/86Box_xklDvAqwpc.png)
+![IBM PCjr Screenshot_20261204_012413.png](docs/screenshots/archive-v3.0.0/ibm-pcjr/Screenshot_20261204_012413.png)
 
-![IBM PCjr/86Box_zhy2VuYiET.png](docs/screenshots/archive/IBM%20PCjr/86Box_zhy2VuYiET.png)
+![IBM PCjr Screenshot_20261204_012552.png](docs/screenshots/archive-v3.0.0/ibm-pcjr/Screenshot_20261204_012552.png)
 
-</details>
-
-### Intel 486 / MS-DOS 6.22
-
-<details>
-<summary>Show all screenshots</summary>
-
-![Normal PC Screenshot such as 486 In this case 486/86Box_2lLGbzRI1B.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_2lLGbzRI1B.png)
-
-![Normal PC Screenshot such as 486 In this case 486/86Box_35vShTdunE.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_35vShTdunE.png)
-
-![Normal PC Screenshot such as 486 In this case 486/86Box_3rVCf3LcLq.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_3rVCf3LcLq.png)
-
-![Normal PC Screenshot such as 486 In this case 486/86Box_58yDOMoaAy.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_58yDOMoaAy.png)
-
-![Normal PC Screenshot such as 486 In this case 486/86Box_5KdJ4CnmTj.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_5KdJ4CnmTj.png)
-
-![Normal PC Screenshot such as 486 In this case 486/86Box_93pDFO1OQW.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_93pDFO1OQW.png)
-
-![Normal PC Screenshot such as 486 In this case 486/86Box_A5a3a9nVCx.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_A5a3a9nVCx.png)
-
-![Normal PC Screenshot such as 486 In this case 486/86Box_AO56VzpnPO.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_AO56VzpnPO.png)
-
-![Normal PC Screenshot such as 486 In this case 486/86Box_AqLw3iSst4.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_AqLw3iSst4.png)
-
-![Normal PC Screenshot such as 486 In this case 486/86Box_E8Z0sI8Jb3.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_E8Z0sI8Jb3.png)
-
-![Normal PC Screenshot such as 486 In this case 486/86Box_FyuUwajFIR.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_FyuUwajFIR.png)
-
-![Normal PC Screenshot such as 486 In this case 486/86Box_Gc35MXTuDM.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_Gc35MXTuDM.png)
-
-![Normal PC Screenshot such as 486 In this case 486/86Box_J9lnulMmgQ.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_J9lnulMmgQ.png)
-
-![Normal PC Screenshot such as 486 In this case 486/86Box_LJtiXwTiCD.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_LJtiXwTiCD.png)
-
-![Normal PC Screenshot such as 486 In this case 486/86Box_M4kdEqTOD0.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_M4kdEqTOD0.png)
-
-![Normal PC Screenshot such as 486 In this case 486/86Box_MiRKXux2KG.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_MiRKXux2KG.png)
-
-![Normal PC Screenshot such as 486 In this case 486/86Box_OTfI4qUmIm.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_OTfI4qUmIm.png)
-
-![Normal PC Screenshot such as 486 In this case 486/86Box_PEmUkPZ0Uh.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_PEmUkPZ0Uh.png)
-
-![Normal PC Screenshot such as 486 In this case 486/86Box_RRwGA9SGYg.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_RRwGA9SGYg.png)
-
-![Normal PC Screenshot such as 486 In this case 486/86Box_UFIRUSv7Of.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_UFIRUSv7Of.png)
-
-![Normal PC Screenshot such as 486 In this case 486/86Box_VvHCj9x8aU.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_VvHCj9x8aU.png)
-
-![Normal PC Screenshot such as 486 In this case 486/86Box_ZTaTDxdgah.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_ZTaTDxdgah.png)
-
-![Normal PC Screenshot such as 486 In this case 486/86Box_ZXDyCjpWV9.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_ZXDyCjpWV9.png)
-
-![Normal PC Screenshot such as 486 In this case 486/86Box_cKRonFeXeS.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_cKRonFeXeS.png)
-
-![Normal PC Screenshot such as 486 In this case 486/86Box_dMSS9i1jHd.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_dMSS9i1jHd.png)
-
-![Normal PC Screenshot such as 486 In this case 486/86Box_f3iQcFSGyz.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_f3iQcFSGyz.png)
-
-![Normal PC Screenshot such as 486 In this case 486/86Box_i2E07NS3jR.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_i2E07NS3jR.png)
-
-![Normal PC Screenshot such as 486 In this case 486/86Box_iikojmW9U2.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_iikojmW9U2.png)
-
-![Normal PC Screenshot such as 486 In this case 486/86Box_lBdcMTHhT6.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_lBdcMTHhT6.png)
-
-![Normal PC Screenshot such as 486 In this case 486/86Box_mkREsdryCP.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_mkREsdryCP.png)
-
-![Normal PC Screenshot such as 486 In this case 486/86Box_pTwwdS0eki.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_pTwwdS0eki.png)
-
-![Normal PC Screenshot such as 486 In this case 486/86Box_xCCl96I028.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_xCCl96I028.png)
-
-![Normal PC Screenshot such as 486 In this case 486/86Box_zOz5quDqYJ.png](docs/screenshots/archive/Normal%20PC%20Screenshot%20such%20as%20486%20In%20this%20case%20486/86Box_zOz5quDqYJ.png)
+![IBM PCjr Screenshot_20261204_012557.png](docs/screenshots/archive-v3.0.0/ibm-pcjr/Screenshot_20261204_012557.png)
 
 </details>
-
